@@ -1,5 +1,7 @@
 # 1.8.0-beta.3 — Rustige werkruimte
 
+- De acht Mandala-kleuren keren terug bij gekoppelde gewoontes, acties, doelen, principes, mijlpalen, bucketlist, cycli en Life Journey. Meerdere domeinen krijgen een gedeeld accent; ongekoppelde items blijven neutraal.
+- Reflecties bevatten enkel vier tekstvragen. Dagboek en dankbaarheid hebben eigen eenvoudige formulieren. Oude scores en aanvullende gegevens blijven bewaard en zichtbaar via de historiek.
 - Compacte records voor mijlpalen, bucketlist, dagboek, reflecties en cycli.
 - Optionele velden, filters en secundaire navigatie op aanvraag; bestaande formulieren en opslag blijven behouden.
 - Gewoontes tonen standaard openstaande registraties. Dagelijkse acties en schrijven krijgen voorrang.

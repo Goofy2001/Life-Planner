@@ -1,3 +1,4 @@
+import {DOMAIN_COLORS,domainIndices} from './mandala.js';
 // Presentation-only progressive disclosure. Existing controls, form names and event routes
 // stay intact; collapsed fields remain part of FormData.
 const el=(doc,tag,cls,text)=>{const x=doc.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
@@ -34,17 +35,7 @@ function setupForm(form){
  'cycle-form':[['Intentie (optioneel)',['intention']]]
  };
  if(id==='reflection-form'){
-  const type=form.dataset.type,periodic=!['journal','gratitude'].includes(type);
-  flatten(form);
-  if(form.dataset.id==='new'&&form.elements.status)form.elements.status.value='completed';
-  const gratitude=Array.from(form.querySelectorAll('h2')).find(x=>x.textContent.includes('dankbaar'));
-  if(type!=='gratitude')split(form,['gratitude0','gratitude1','gratitude2'],'Dankbaarheid',id+'-gratitude',gratitude?[gratitude]:[]);
-  if(periodic)split(form,['body','challenges','lessons'],'Verder verdiepen',id+'-deeper');
-  else if(type==='gratitude')split(form,['body'],'Extra gedachten',id+'-thoughts');
-  split(form,['mood','energy'],'Stemming en energie',id+'-scores');
-  split(form,['title','tags','status'],'Extra opties',id+'-metadata');
-  for(const d of form.querySelectorAll('.reflection-evals')){d.open=false;d.dataset.uxKey=id+'-'+d.querySelector('summary')?.textContent.split(' (')[0];}
-  const submit=form.querySelector('button[type=submit]');if(submit)submit.textContent='Opslaan';
+  // Each writing type now has its own focused form.
  }else if(rules[id]){
   flatten(form);
   for(const [label,names] of rules[id])split(form,names,label,id+'-'+label);
@@ -88,7 +79,7 @@ function compactCards(main,view){
   grid.classList.add('ux-record-list');
   for(const card of cards){
    const old=card.querySelector('button[data-action^="'+prefix+'"]'),doc=card.ownerDocument;
-   const b=el(doc,'button','ux-record-row');b.type='button';b.dataset.action=old.dataset.action;
+   const b=el(doc,'button','ux-record-row');b.type='button';b.dataset.action=old.dataset.action;if(card.dataset.domainAccent){b.dataset.domainAccent=card.dataset.domainAccent;b.style.setProperty('--domain-accent',card.style.getPropertyValue('--domain-accent'));}
    const body=el(doc,'span','ux-record-body');
    body.append(el(doc,'strong','',card.querySelector('h3')?.textContent||old.textContent));
    const meta=[card.querySelector('.eyebrow')?.textContent,card.querySelector('.goal-meta')?.textContent,card.querySelector('.exec-progress>span')?.textContent,card.querySelector('.cycle-progress>div')?.textContent,card.querySelector('.goal-status')?.textContent].filter(Boolean).map(t=>t.trim()).filter(Boolean);
@@ -134,6 +125,13 @@ export function simplifyWorkspace(root,view,previous){
   const input=el(doc,'input','ux-picker-search');input.type='search';input.placeholder='Zoek…';input.setAttribute('aria-label','Zoek binnen koppelingen');
   const legend=box.querySelector('legend');if(legend)legend.after(input);else box.prepend(input);
   input.addEventListener('input',e=>{e.stopPropagation();const q=input.value.toLocaleLowerCase().trim();for(const label of labels)label.hidden=!(label.querySelector('input').checked||label.textContent.toLocaleLowerCase().includes(q));});
+ }
+ // Goal pickers and goal links share the exact same palette as the Mandala.
+ for(const node of main.querySelectorAll('input[name="goalIds"],select[name="goalId"],[data-action^="goal-open-"]')){
+  if(node.matches('select')){for(const option of node.options){const i=domainIndices([option.value])[0];if(i!==undefined)option.style.color=DOMAIN_COLORS[i];}continue;}
+  const target=node.matches('input')?node.closest('label'):node;
+  const i=domainIndices([node.matches('input')?node.value:node.dataset.action.slice(10)])[0];
+  if(target&&i!==undefined&&!target.dataset.domainAccent){target.dataset.domainAccent='d'+(i+1);target.style.setProperty('--domain-accent','linear-gradient('+DOMAIN_COLORS[i]+','+DOMAIN_COLORS[i]+')');}
  }
  for(const b of main.querySelectorAll('[data-action="reflect-new-weekly"]')){if(b.parentElement?.classList.contains('actions')){b.classList.remove('primary');b.classList.add('secondary');}}
 
