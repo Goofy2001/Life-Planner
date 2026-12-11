@@ -2,10 +2,9 @@
 // stay intact; collapsed fields remain part of FormData.
 const el=(doc,tag,cls,text)=>{const x=doc.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
 const field=(form,name)=>Array.from(form.querySelectorAll('input,textarea,select')).find(x=>x.name===name)?.closest('label');
-const direct=(node,parent)=>{while(node&&node.parentElement!==parent)node=node.parentElement;return node;};
 const panel=(doc,label,key)=>{const d=el(doc,'details','ux-disclosure');d.dataset.uxKey=key;d.append(el(doc,'summary','',label));return d;};
 function split(form,names,label,key,extra=[]){
- const nodes=[...new Set([...names.map(n=>field(form,n)),...extra].filter(Boolean))];
+ const nodes=[...new Set([...extra,...names.map(n=>field(form,n))].filter(Boolean))];
  if(!nodes.length)return;
  const d=panel(form.ownerDocument,label,key);
  const footer=Array.from(form.children).find(n=>n.classList.contains('actions'));
@@ -123,10 +122,21 @@ export function simplifyWorkspace(root,view,previous){
  const main=root.querySelector('#main-content');if(!main)return;
  main.dataset.uxView=view;const doc=main.ownerDocument;
  const forms=Array.from(main.querySelectorAll('form'));
- const screen=forms.find(f=>!f.id.endsWith('-filter')&&f.id!=='habit-date')?.id|| (main.querySelector('.development-grid,.compact-list,.matrix-wrap,.journey-timeline')?'list':'other');
+ const screen=forms.find(f=>!f.id.endsWith('-filter')&&!['habit-date','quick-action-form'].includes(f.id))?.id|| (main.querySelector('.development-grid,.compact-list,.matrix-wrap,.journey-timeline')?'list':'other');
  main.dataset.uxScreen=screen;
  for(const form of forms){if(form.id.endsWith('-filter'))filterBox(form);else setupForm(form);}
  compactCards(main,view);reduceButtons(main,view);
+ // Large optional link pickers get local search. No named control or data is added.
+ for(const box of main.querySelectorAll('fieldset.exec-goals,fieldset.journey-goals,.cycle-picker')){
+  if(box.closest('.goal-picker'))continue;
+  const labels=Array.from(box.querySelectorAll('label')).filter(l=>l.querySelector('input[type=checkbox]'));
+  if(labels.length<9)continue;
+  const input=el(doc,'input','ux-picker-search');input.type='search';input.placeholder='Zoek…';input.setAttribute('aria-label','Zoek binnen koppelingen');
+  const legend=box.querySelector('legend');if(legend)legend.after(input);else box.prepend(input);
+  input.addEventListener('input',e=>{e.stopPropagation();const q=input.value.toLocaleLowerCase().trim();for(const label of labels)label.hidden=!(label.querySelector('input').checked||label.textContent.toLocaleLowerCase().includes(q));});
+ }
+ for(const b of main.querySelectorAll('[data-action="reflect-new-weekly"]')){if(b.parentElement?.classList.contains('actions')){b.classList.remove('primary');b.classList.add('secondary');}}
+
  if(view==='home'){
   const shortcuts=main.querySelector('.quick-grid');if(shortcuts){for(const b of shortcuts.querySelectorAll('[data-action="nav-cycles"],[data-action="nav-mandala"]')){const detail=Array.from(main.querySelectorAll('.dashboard-details')).find(d=>d.querySelector('summary')?.textContent.includes(b.dataset.action==='nav-cycles'?'Focus':'richting'));if(detail)detail.append(b);}}
   const status=main.querySelector('.notice');if(status?.textContent==='Gegevens lokaal opgeslagen.')status.classList.add('ux-save-notice');
@@ -136,12 +146,18 @@ export function simplifyWorkspace(root,view,previous){
   const title=group.querySelector('.nav-label');if(!title||title.textContent==='Dagelijks')continue;
   const d=panel(doc,title.textContent,'nav-'+title.textContent);d.classList.add('ux-nav-group');d.open=!!group.querySelector('[aria-current="page"]');title.remove();while(group.firstChild)d.append(group.firstChild);group.append(d);
  }
+ if(view==='goals'&&screen==='list'){
+  const filter=main.querySelector('#goal-filter');
+  const filtered=filter&&Array.from(filter.elements).some(x=>x.name&&(x.tagName==='SELECT'?x.selectedIndex>0:!!x.value.trim()));
+  for(const [index,d] of Array.from(main.querySelectorAll('.compact-group')).entries()){d.dataset.uxKey='goal-domain-'+index+'-'+d.querySelector('summary')?.textContent.replace(/\\s+\\d+$/,'');d.open=!!filtered;}
+ }
  if(view==='goals'||view==='principles'||view==='milestones'||view==='bucket'||view==='mandala'){
   const stats=main.querySelector('.mandala-summary');if(stats){const d=panel(doc,'Statistieken',view+'-stats');stats.before(d);d.append(stats);}
  }
+ for(const [i,d] of Array.from(main.querySelectorAll('.compact-group')).entries())if(!d.dataset.uxKey)d.dataset.uxKey='list-group-'+(d.querySelector('summary')?.textContent.replace(/\\s*\\(\\d+\\)$/, '').replace(/\\s+\\d+$/, '')||i);
  // Preserve disclosure state within the same screen, including after check-ins.
  if(previous?.view===view&&previous.screen===screen){
-  for(const d of root.querySelectorAll('details[data-ux-key]'))if(Object.hasOwn(previous.open,d.dataset.uxKey)&&!d.querySelector('[aria-current="page"]'))d.open=previous.open[d.dataset.uxKey];
+  for(const d of root.querySelectorAll('details[data-ux-key]'))if(!d.dataset.uxKey.startsWith('goal-domain-')&&Object.hasOwn(previous.open,d.dataset.uxKey)&&!d.querySelector('[aria-current="page"]'))d.open=previous.open[d.dataset.uxKey];
   if(screen==='list'||view==='home')doc.defaultView?.scrollTo(0,previous.scroll);
  }
  // If the user opens a row menu, keep at most one open.
