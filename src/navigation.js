@@ -1,0 +1,20 @@
+// A single navigation definition shared by desktop, mobile and search.
+export const groups = [
+  { title: 'Dagelijks', items: [['home','Vandaag','Dagoverzicht en aandachtspunten'],['habits','Gewoontes','Check-ins en voortgang'],['actions','Acties','Taken en deadlines']] },
+  { title: 'Richting & planning', items: [['mandala','Mandala','Je levensvisie en 8 domeinen'],['goals','Doelen','Prioriteiten en gekoppelde activiteiten'],['principles','Principes','Persoonlijke waarden'],['cycles','90 dagen','Focus en wekelijkse evaluaties']] },
+  { title: 'Prestaties & herinneringen', items: [['milestones','Mijlpalen','Meetbare doelen en records'],['bucket','Bucket List','Ervaringen die je wilt beleven'],['journey','Life Journey','Jouw levensverhaal']] },
+  { title: 'Reflectie', items: [['reflections','Reflecties','Dag, week, maand en jaar'],['journal','Dagboek','Vrij schrijven en dankbaarheid']] },
+  { title: 'Beheer', items: [['user','Profiel','Persoonlijke gegevens'],['settings','Instellingen','Synchronisatie, beveiliging en back-up']] }
+];
+export const pages=groups.flatMap(g=>g.items);
+export const mobileTabs=['home','habits','actions','goals','more'];
+export const pageTitle=id=>pages.find(x=>x[0]===id)?.[1]??({more:'Meer',search:'Zoeken'}[id]??'Vandaag');
+export const activeTab=id=>mobileTabs.includes(id)?id:'more';
+const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const navButton=(id,label,view,icon,mobile=false)=>`<button type="button" data-action="nav-${id}" class="nav ${view===id?'active':''}" ${view===id?'aria-current="page"':''} ${mobile&&id==='more'&&view===id?'aria-label="Meer, overige modules"':''}>${icon(id)}<span>${esc(label)}</span></button>`;
+export const desktopNav=(view,icon)=>groups.map(g=>`<div class="nav-group"><div class="nav-label">${esc(g.title)}</div>${g.items.map(([id,n])=>navButton(id,n,view,icon)).join('')}</div>`).join('');
+export const mobileNav=(view,icon)=>mobileTabs.map(id=>navButton(id,pageTitle(id),activeTab(view),icon,true)).join('');
+export function renderMore(icon){return `<div class="page-title"><span class="eyebrow">JOUW WERKRUIMTE</span><h1>Meer</h1><p>Alle onderdelen op één plek.</p></div><button class="module-tile search-tile" data-action="nav-search">${icon('search')}<span><strong>Zoeken in Life Tracker</strong><small>Vind doelen, acties en andere gegevens</small></span><span aria-hidden="true">›</span></button><div class="module-groups">${groups.map(g=>`<section class="panel module-group"><h2>${esc(g.title)}</h2>${g.items.map(([id,n,desc])=>`<button type="button" class="module-tile" data-action="nav-${id}">${icon(id)}<span><strong>${esc(n)}</strong><small>${esc(desc)}</small></span><span aria-hidden="true">›</span></button>`).join('')}</section>`).join('')}</div>`;}
+
+// Accept digits-only input from mobile numeric keyboards. Validation still happens in parseDateBE.
+export function formatDateTyping(value){if(!/^[0-9\- /]*$/.test(value))return value;const iso=/^(\d{4})-(\d{2})-(\d{2})$/.exec(value);if(iso)return `${iso[3]}-${iso[2]}-${iso[1]}`;const d=value.replace(/\D/g,'').slice(0,8);return [d.slice(0,2),d.slice(2,4),d.slice(4,8)].filter(Boolean).join('-');}

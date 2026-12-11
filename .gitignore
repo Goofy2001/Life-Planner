@@ -1,0 +1,8 @@
+node_modules/
+dist/
+.env
+.env.local
+.firebaserc
+.firebase/
+*.log
+.update-backup-*/

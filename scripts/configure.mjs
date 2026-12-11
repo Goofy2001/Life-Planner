@@ -1,0 +1,7 @@
+import {readFileSync,writeFileSync,existsSync} from 'node:fs';
+import {parseEnv} from 'node:util';
+import {fileURLToPath} from 'node:url';
+import {resolve} from 'node:path';
+export function loadConfig(){if(!existsSync('.env'))throw Error('Kopieer .env.example naar .env en vul de waarden in.');const env=parseEnv(readFileSync('.env','utf8'));for(const k of ['VITE_FIREBASE_API_KEY','VITE_FIREBASE_AUTH_DOMAIN','VITE_FIREBASE_PROJECT_ID','VITE_FIREBASE_APP_ID','VITE_OWNER_UID'])if(!env[k]?.trim())throw Error('Ontbrekende configuratie: '+k);if(!/^[a-z][a-z0-9-]{4,28}[a-z0-9]$/.test(env.VITE_FIREBASE_PROJECT_ID))throw Error('Ongeldige Firebase-project-ID.');if(env.VITE_OWNER_UID==='setup-owner'||! /^[A-Za-z0-9_-]{1,128}$/.test(env.VITE_OWNER_UID))throw Error('Ongeldige UID.');if(env.VITE_FIREBASE_AUTH_DOMAIN!==env.VITE_FIREBASE_PROJECT_ID+'.firebaseapp.com')throw Error('Gebruik het firebaseapp.com-authdomein van dit Life Tracker-project.');return env;}
+export function configure(){const env=loadConfig();const template=readFileSync('firestore.rules.template','utf8');writeFileSync('firestore.rules',template.replaceAll('__OWNER_UID__',env.VITE_OWNER_UID));writeFileSync('.firebaserc',JSON.stringify({projects:{default:env.VITE_FIREBASE_PROJECT_ID}},null,2)+'\n');return env;}
+if(process.argv[1]&&fileURLToPath(import.meta.url)===resolve(process.argv[1])){try{const e=configure();console.log('Geconfigureerd voor '+e.VITE_FIREBASE_PROJECT_ID+'. Geen deployment uitgevoerd.');}catch(e){console.error(e.message);process.exitCode=1;}}

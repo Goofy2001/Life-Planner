@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid && request.auth.uid == '__OWNER_UID__' && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+    function common(d) {
+      return d.salt is string && d.salt.size() == 24 && d.iv is string && d.iv.size() == 16 && d.revision is int && d.revision >= 1 && d.updatedAt == request.time;
+    }
+    function validMain() {
+      let d = request.resource.data;
+      return common(d) && ((d.format == 1 && d.keys().hasOnly(['format','salt','iv','ciphertext','revision','updatedAt']) && d.ciphertext is string && d.ciphertext.size() >= 24 && d.ciphertext.size() <= 700000) || (d.format == 2 && d.keys().hasOnly(['format','salt','iv','parts','revision','updatedAt']) && d.parts is int && d.parts >= 1 && d.parts <= 12));
+    }
+    function mainAfter(uid) { return getAfter(/databases/$(database)/documents/owners/$(uid)/vault/main).data; }
+    function validPart(uid,part) {
+      let d = request.resource.data;
+      let m = mainAfter(uid);
+      let ids = ['part-0','part-1','part-2','part-3','part-4','part-5','part-6','part-7','part-8','part-9','part-10','part-11'];
+      return d.keys().hasOnly(['index','revision','ciphertext']) && d.index is int && d.index >= 0 && d.index < m.parts && d.index < 12 && part == ids[d.index] && m.format == 2 && m.updatedAt == request.time && d.revision == m.revision && d.ciphertext is string && d.ciphertext.size() >= 1 && d.ciphertext.size() <= 500000 && (d.index == m.parts - 1 || d.ciphertext.size() == 500000);
+    }
+    function removablePart(uid) {
+      let m = mainAfter(uid);
+      return m.format == 2 && m.updatedAt == request.time && resource.data.index >= m.parts;
+    }
+    match /owners/{uid}/vault/main {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && validMain() && request.resource.data.revision == 1;
+      allow update: if owner(uid) && validMain() && request.resource.data.revision == resource.data.revision + 1 && (resource.data.format == 1 || request.resource.data.format == 2);
+      allow list, delete: if false;
+    }
+    match /owners/{uid}/vault/{part} {
+      allow get: if owner(uid) && part.matches('part-([0-9]|1[01])');
+      allow create, update: if owner(uid) && part.matches('part-([0-9]|1[01])') && validPart(uid,part);
+      allow delete: if owner(uid) && part.matches('part-([0-9]|1[01])') && removablePart(uid);
+      allow list: if false;
+    }
+    match /{document=**} { allow read, write: if false; }
+  }
+}

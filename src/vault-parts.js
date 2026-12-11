@@ -1,0 +1,5 @@
+// A single authenticated ciphertext, transported in bounded Firestore documents.
+export const CHUNK_SIZE=500000, MAX_PARTS=12, MAX_CIPHER=CHUNK_SIZE*MAX_PARTS, MAX_BACKUP=MAX_CIPHER+50000;
+export const partId=i=>`part-${i}`;
+export function splitEnvelope(e){const parts=[];for(let i=0;i<e.ciphertext.length;i+=CHUNK_SIZE)parts.push(e.ciphertext.slice(i,i+CHUNK_SIZE));if(!parts.length||parts.length>MAX_PARTS)throw Error('Kluis is te groot.');return {manifest:{format:2,salt:e.salt,iv:e.iv,parts:parts.length},parts};}
+export function joinEnvelope(m,parts){if(m.format!==2||!Number.isInteger(m.parts)||m.parts<1||m.parts>MAX_PARTS||parts.length!==m.parts)throw Error('Ongeldig kluismanifest.');for(let i=0;i<parts.length;i++){const p=parts[i];if(!p||p.index!==i||p.revision!==m.revision||typeof p.ciphertext!=='string'||p.ciphertext.length<1||p.ciphertext.length>CHUNK_SIZE||(i<parts.length-1&&p.ciphertext.length!==CHUNK_SIZE))throw Error('Ontbrekend of ongeldig kluisdeel.');}return {format:1,salt:m.salt,iv:m.iv,ciphertext:parts.map(p=>p.ciphertext).join('')};}

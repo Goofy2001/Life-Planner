@@ -1,0 +1,61 @@
+import {findGoal,goalIds,validDate,PRIORITIES} from './goals.js';
+export const FREQUENCIES={daily:'Dagelijks',weekdays:'Vaste weekdagen',weekly:'X keer per week',monthly:'X keer per maand',interval:'Elke X dagen',optional:'Vrijblijvend'};
+export const HABIT_STATES={active:'Actief',paused:'Gepauzeerd',archived:'Gearchiveerd'};
+export const ACTION_STATES={inbox:'Inbox',planned:'Gepland',waiting:'Wachtend',completed:'Afgerond',archived:'Gearchiveerd'};
+export const CHECK_STATES={done:'Gedaan',skipped:'Overgeslagen',missed:'Gemist'};
+export const emptyExecution=()=>({habits:[],actions:[]});
+export const localDate=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const epoch=d=>Date.parse(d+'T00:00:00Z')/86400000;
+export const addDays=(d,n)=>new Date((epoch(d)+n)*86400000).toISOString().slice(0,10);
+const weekday=d=>(new Date(d+'T00:00:00Z').getUTCDay()+6)%7+1;
+const startWeek=d=>addDays(d,1-weekday(d));
+const startMonth=d=>d.slice(0,7)+'-01';
+const endMonth=d=>{const x=new Date(d+'T00:00:00Z');x.setUTCMonth(x.getUTCMonth()+1,0);return x.toISOString().slice(0,10);};
+const date=d=>{if(!validDate(d))throw Error('Datum is verplicht.');return d;};
+const str=(v,max)=>{if(typeof v!=='string'||v.length>max)throw Error(`Ongeldige tekst (max. ${max} tekens).`);return v;};
+const title=v=>{const x=str(v,120).trim();if(!x)throw Error('Geef een naam op.');return x;};
+const enumVal=(v,options)=>{if(!Object.hasOwn(options,v))throw Error('Ongeldige keuze.');return v;};
+const stamp=v=>{if(typeof v!=='string'||v.length>40||!Number.isFinite(Date.parse(v)))throw Error('Ongeldige tijdstempel.');return v;};
+const number=(v,min,max,integer=false)=>{if(typeof v!=='number'||!Number.isFinite(v)||v<min||v>max||(integer&&!Number.isInteger(v)))throw Error('Ongeldige hoeveelheid of frequentie.');return v;};
+const idCheck=(id,prefix)=>{if(typeof id!=='string'||!new RegExp(`^${prefix}-[a-f0-9-]{36}$`).test(id))throw Error('Ongeldige ID.');return id;};
+const idNew=prefix=>prefix+'-'+crypto.randomUUID();
+function links(ids,mandala){if(!Array.isArray(ids)||ids.length>64||new Set(ids).size!==ids.length||ids.some(id=>!goalIds.includes(id)||!findGoal(mandala,id).goal.title.trim()))throw Error('Kies bestaande ingevulde doelen.');return ids;}
+export function scheduleFields(s){if(!s)throw Error('Ongeldig schema.');const frequency=enumVal(s.frequency,FREQUENCIES);const days=frequency==='weekdays'?s.days:[];if(!Array.isArray(days)||days.some(d=>!Number.isInteger(d)||d<1||d>7)||new Set(days).size!==days.length||frequency==='weekdays'&&!days.length)throw Error('Kies minstens één geldige weekdag.');if(typeof s.quantitative!=='boolean')throw Error('Ongeldige meetwijze.');return {frequency,days:[...days].sort(),count:frequency==='weekly'?number(s.count,1,7,true):frequency==='monthly'?number(s.count,1,31,true):frequency==='interval'?number(s.count,1,365,true):1,quantitative:s.quantitative,target:s.quantitative?number(s.target,0.001,1000000):1,unit:s.quantitative?str(s.unit,30).trim():'',state:enumVal(s.state,HABIT_STATES)};}
+export const defaultSchedule=()=>({frequency:'daily',days:[],count:1,quantitative:false,target:1,unit:'',state:'active'});
+const habitFields=(h,m)=>({title:title(h.title),notes:str(h.notes,1000),goalIds:links(h.goalIds,m)});
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+export function scheduleAt(h,d){return [...h.schedules].reverse().find(s=>s.from<=d)??null;}
+export function plannedAt(h,d){const s=scheduleAt(h,d);if(!s||s.state!=='active')return false;if(s.frequency==='weekdays')return s.days.includes(weekday(d));if(s.frequency==='interval')return (epoch(d)-epoch(s.from))%s.count===0;return s.frequency!=='optional';}
+function checkFields(c){const state=enumVal(c.state,CHECK_STATES);return {state,amount:number(c.amount,0,1000000),note:str(c.note,300)};}
+function normalizedCheck(c){return {...checkFields(c),at:stamp(c.at)};}
+function validateHabit(h,m){const fields=habitFields(h,m);if(!Array.isArray(h.schedules)||!h.schedules.length||!h.logs||typeof h.logs!=='object'||Array.isArray(h.logs))throw Error('Ongeldige gewoontegeschiedenis.');const schedules=h.schedules.map(s=>({from:date(s.from),...scheduleFields(s)}));if(schedules.some((s,i)=>i&&s.from<=schedules[i-1].from))throw Error('Schema’s moeten chronologisch zijn.');const logs={};for(const [d,c] of Object.entries(h.logs)){date(d);const s=scheduleAt({schedules},d);if(!s||s.state!=='active')throw Error('Check-in buiten actieve periode.');const v=normalizedCheck(c);if(v.state!=='done'&&v.amount!==0||v.state==='done'&&(v.amount<=0||!s.quantitative&&v.amount!==1))throw Error('Ongeldige check-in hoeveelheid.');logs[d]=v;}return {id:idCheck(h.id,'h'),...fields,createdAt:stamp(h.createdAt),schedules,logs};}
+function taskFields(a,m){if(!Array.isArray(a.subtasks)||a.subtasks.length>50)throw Error('Maximaal 50 subtaken.');const seen=new Set();const subtasks=a.subtasks.map(t=>{const id=idCheck(t.id,'s');if(seen.has(id)||typeof t.done!=='boolean')throw Error('Ongeldige subtaak.');seen.add(id);return {id,title:title(t.title),done:t.done};});return {title:title(a.title),notes:str(a.notes,2000),goalIds:links(a.goalIds,m),status:enumVal(a.status,ACTION_STATES),priority:enumVal(a.priority,PRIORITIES),plannedDate:validDate(a.plannedDate),deadline:validDate(a.deadline),subtasks};}
+function validateAction(a,m){const fields=taskFields(a,m);if(a.completedAt!==null)stamp(a.completedAt);const archivedFrom=a.archivedFrom;if(fields.status==='archived'){if(!Object.hasOwn(ACTION_STATES,archivedFrom)||archivedFrom==='archived')throw Error('Ongeldige archiefstatus.');}else if(archivedFrom!==null)throw Error('Ongeldige archiefstatus.');if((fields.status==='completed'||fields.status==='archived'&&archivedFrom==='completed')!==!!a.completedAt)throw Error('Ongeldige afrondingsdatum.');return {id:idCheck(a.id,'a'),...fields,createdAt:stamp(a.createdAt),updatedAt:stamp(a.updatedAt),completedAt:a.completedAt,archivedFrom};}
+export function validateExecution(e,m){if(!e||!Array.isArray(e.habits)||!Array.isArray(e.actions))throw Error('Ongeldige gewoontes of acties.');const habits=e.habits.map(h=>validateHabit(h,m)),actions=e.actions.map(a=>validateAction(a,m));for(const arr of [habits,actions])if(new Set(arr.map(x=>x.id)).size!==arr.length)throw Error('Dubbele ID.');return {habits,actions};}
+function replace(p,key,item,at){const arr=p.execution[key];return {...p,execution:{...p.execution,[key]:arr.some(x=>x.id===item.id)?arr.map(x=>x.id===item.id?item:x):[...arr,item]},updatedAt:at};}
+export function editHabit(p,id,values,at=new Date().toISOString(),today=localDate()){
+ const fields=habitFields(values,p.mandala),old=id?p.execution.habits.find(h=>h.id===id):null;if(id&&!old)throw Error('Onbekende gewoonte.');const next=scheduleFields(values.schedule),from=date(values.from);date(today);if(!old)return replace(p,'habits',{id:idNew('h'),...fields,createdAt:stamp(at),schedules:[{from,...next}],logs:{}},at);
+ const last=old.schedules.at(-1),changed=!same(scheduleFields(last),next)||from!==last.from;let schedules=old.schedules;if(changed){if(from<today||from<last.from||Object.keys(old.logs).some(d=>d>=from))throw Error('Kies een ingangsdatum vanaf vandaag, na bestaande check-ins en niet vóór het laatste schema.');schedules=from===last.from?[...schedules.slice(0,-1),{from,...next}]:[...schedules,{from,...next}];}
+ return replace(p,'habits',{...old,...fields,schedules},stamp(at));
+}
+export function logHabit(p,id,d,values,at=new Date().toISOString(),today=localDate()){
+ date(d);if(d>today)throw Error('Een toekomstige datum kan niet worden afgevinkt.');const h=p.execution.habits.find(x=>x.id===id);if(!h)throw Error('Onbekende gewoonte.');const s=scheduleAt(h,d);if(!s||s.state!=='active')throw Error('Deze gewoonte is niet actief op die datum.');const logs={...h.logs};if(values===null)delete logs[d];else{const v=checkFields(values);if(v.state==='done'&&v.amount<=0)throw Error('Voer een positieve hoeveelheid in.');logs[d]={...v,amount:v.state==='done'?(s.quantitative?v.amount:1):0,at:stamp(at)};}return replace(p,'habits',{...h,logs},stamp(at));
+}
+export function habitDay(h,d,today=localDate()){
+ const s=scheduleAt(h,d),entry=h.logs[d];if(entry){const status=entry.state==='done'&&s.quantitative&&entry.amount<s.target?'partial':entry.state;return {status,entry,schedule:s};}if(!s||s.state!=='active')return {status:'not-planned',schedule:s};if(s.frequency==='optional')return {status:'optional',schedule:s};if(['weekly','monthly'].includes(s.frequency))return {status:'quota',schedule:s};if(!plannedAt(h,d))return {status:'not-planned',schedule:s};return {status:d<today?'missed':d>today?'future':'pending',schedule:s};
+}
+export function periodProgress(h,d,today=localDate()){
+ const s=scheduleAt(h,d);if(!s||s.state!=='active'||!['weekly','monthly'].includes(s.frequency))return null;const start=s.frequency==='weekly'?startWeek(d):startMonth(d),end=s.frequency==='weekly'?addDays(start,6):endMonth(d);const next=h.schedules.find(x=>x.from>s.from);const from=start<s.from?s.from:start,to=next&&next.from<=end?addDays(next.from,-1):end;const target=Math.min(s.count,epoch(to)-epoch(from)+1);const done=Object.entries(h.logs).filter(([day,c])=>day>=from&&day<=to&&day<=today&&c.state==='done'&&c.amount>=s.target).length;return {from,to,done,target,status:done>=target?'done':to<today?'missed':'pending'};
+}
+export function editAction(p,id,values,at=new Date().toISOString()){
+ const fields=taskFields(values,p.mandala),old=id?p.execution.actions.find(x=>x.id===id):null;if(id&&!old)throw Error('Onbekende actie.');if(old&&same(taskFields(old,p.mandala),fields))return p;return replace(p,'actions',{id:old?.id??idNew('a'),...fields,createdAt:old?.createdAt??stamp(at),updatedAt:stamp(at),completedAt:fields.status==='completed'||fields.status==='archived'&&(old?.status==='completed'||old?.archivedFrom==='completed')?(old?.completedAt??at):null,archivedFrom:fields.status==='archived'?(old?.status==='archived'?old.archivedFrom:old?.status??'inbox'):null},at);
+}
+export function actionGroup(a,today=localDate()){
+ if(['completed','waiting','archived'].includes(a.status))return a.status;if(a.plannedDate&&a.plannedDate<=today||a.deadline&&a.deadline<=today)return 'today';const end=addDays(startWeek(today),6);if(a.plannedDate&&a.plannedDate<=end||a.deadline&&a.deadline<=end)return 'week';if(a.status==='inbox')return 'inbox';return 'later';
+}
+export const overdue=(a,today=localDate())=>!['completed','archived'].includes(a.status)&&!!a.deadline&&a.deadline<today;
+export function filterActions(p,f={},today=localDate()){
+ const q=(f.q||'').trim().toLowerCase();return p.execution.actions.filter(a=>(f.group==='all'||(f.group?actionGroup(a,today)===f.group:!['archived','completed'].includes(a.status)))&&(!f.goalId||a.goalIds.includes(f.goalId))&&(!f.priority||a.priority===f.priority)&&(!q||[a.title,a.notes,...a.subtasks.map(t=>t.title)].some(s=>s.toLowerCase().includes(q)))).sort((a,b)=>Number(overdue(b,today))-Number(overdue(a,today))||({high:0,medium:1,low:2,none:3}[a.priority]-{high:0,medium:1,low:2,none:3}[b.priority])||(a.deadline||'9999').localeCompare(b.deadline||'9999'));
+}
+export function habitRelevant(h,d){const s=scheduleAt(h,d);return !!s&&s.state==='active'&&(plannedAt(h,d)||s.frequency==='optional'||!!h.logs[d]);}
+export function subtasksFromText(raw,old=[]){const lines=String(raw).split(/\r?\n/).map(x=>x.trim()).filter(Boolean);if(lines.length>50)throw Error('Maximaal 50 subtaken.');const pool=[...old];return lines.map(t=>{const i=pool.findIndex(x=>x.title===t);return i>=0?pool.splice(i,1)[0]:{id:idNew('s'),title:title(t),done:false};});}
