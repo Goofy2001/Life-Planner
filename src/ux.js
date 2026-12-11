@@ -1,0 +1,149 @@
+// Presentation-only progressive disclosure. Existing controls, form names and event routes
+// stay intact; collapsed fields remain part of FormData.
+const el=(doc,tag,cls,text)=>{const x=doc.createElement(tag);if(cls)x.className=cls;if(text!==undefined)x.textContent=text;return x;};
+const field=(form,name)=>Array.from(form.querySelectorAll('input,textarea,select')).find(x=>x.name===name)?.closest('label');
+const direct=(node,parent)=>{while(node&&node.parentElement!==parent)node=node.parentElement;return node;};
+const panel=(doc,label,key)=>{const d=el(doc,'details','ux-disclosure');d.dataset.uxKey=key;d.append(el(doc,'summary','',label));return d;};
+function split(form,names,label,key,extra=[]){
+ const nodes=[...new Set([...names.map(n=>field(form,n)),...extra].filter(Boolean))];
+ if(!nodes.length)return;
+ const d=panel(form.ownerDocument,label,key);
+ const footer=Array.from(form.children).find(n=>n.classList.contains('actions'));
+ form.insertBefore(d,footer??null);
+ for(const n of nodes)d.append(n);
+ for(const grid of form.querySelectorAll('.form-grid'))if(!grid.children.length)grid.remove();
+ return d;
+}
+function flatten(form){
+ for(const grid of Array.from(form.children).filter(x=>x.classList.contains('form-grid'))){
+  while(grid.firstChild)form.insertBefore(grid.firstChild,grid);grid.remove();
+ }
+}
+function setupForm(form){
+ const id=form.id,doc=form.ownerDocument;
+ const rules={
+ 'habit-form':[['Meetwijze (optioneel)',['quantitative','target','unit']],['Extra instellingen',['notes','state','from']]],
+ 'action-form':[['Extra opties',['notes','status','priority','deadline','subtasks']]],
+ 'goal-form':[['Extra doelinstellingen',['status','priority','targetDate','situation','motivation','notes']]],
+ 'principle-form':[['Extra opties',['favorite','archived']]],
+ 'achievement-form':[['Extra opties',['notes','priority','targetDate','completedDate','status','category','location','memory']]],
+ 'journey-event-form':[['Extra opties',['category','location','chapterId']]],
+ 'journey-chapter-form':[['Extra opties',['end','description']]],
+ 'checkin-form':[['Opmerking',['note']]],
+ 'measurement-form':[['Opmerking',['note']]],
+ 'profile-form':[['Extra profielgegevens',['birthDate','bio']]],
+ 'cycle-form':[['Intentie (optioneel)',['intention']]]
+ };
+ if(id==='reflection-form'){
+  const type=form.dataset.type,periodic=!['journal','gratitude'].includes(type);
+  flatten(form);
+  if(form.dataset.id==='new'&&form.elements.status)form.elements.status.value='completed';
+  const gratitude=Array.from(form.querySelectorAll('h2')).find(x=>x.textContent.includes('dankbaar'));
+  if(type!=='gratitude')split(form,['gratitude0','gratitude1','gratitude2'],'Dankbaarheid',id+'-gratitude',gratitude?[gratitude]:[]);
+  if(periodic)split(form,['body','challenges','lessons'],'Verder verdiepen',id+'-deeper');
+  else if(type==='gratitude')split(form,['body'],'Extra gedachten',id+'-thoughts');
+  split(form,['mood','energy'],'Stemming en energie',id+'-scores');
+  split(form,['title','tags','status'],'Extra opties',id+'-metadata');
+  for(const d of form.querySelectorAll('.reflection-evals')){d.open=false;d.dataset.uxKey=id+'-'+d.querySelector('summary')?.textContent.split(' (')[0];}
+  const submit=form.querySelector('button[type=submit]');if(submit)submit.textContent='Opslaan';
+ }else if(rules[id]){
+  flatten(form);
+  for(const [label,names] of rules[id])split(form,names,label,id+'-'+label);
+  if(id==='habit-form'){
+   const note=Array.from(form.children).find(x=>x.matches('p.muted'));
+   const extra=form.querySelector('[data-ux-key="habit-form-Extra instellingen"]');if(note&&extra)extra.append(note);
+  }
+  if(id==='achievement-form'){
+   // Keep measure type and conditional numeric inputs in the ordinary form.
+   for(const fs of Array.from(form.querySelectorAll('fieldset'))){
+    if(fs.closest('details'))continue;
+    const d=panel(doc,fs.querySelector('legend')?.textContent||'Koppelingen',id+'-'+(fs.querySelector('legend')?.textContent||'links'));fs.before(d);d.append(fs);
+   }
+   for(const p of Array.from(form.children).filter(x=>x.matches('p.muted'))){
+    const d=panel(doc,'Toelichting',id+'-help-'+p.textContent.slice(0,20));p.before(d);d.append(p);
+   }
+  }
+  if(id==='journey-event-form'){
+   const fs=form.querySelector('.journey-goals');if(fs){const d=panel(doc,'Gekoppelde doelen',id+'-goals');fs.before(d);d.append(fs);}
+  }
+ }
+ for(const d of form.querySelectorAll('.goal-picker,.cycle-picker')){if(d.tagName==='DETAILS'){d.open=false;d.dataset.uxKey=id+'-goals';}}
+ // If native validation fails, reveal the invalid control before the browser focuses it.
+ form.addEventListener('invalid',e=>{for(let n=e.target.parentElement;n&&n!==form;n=n.parentElement)if(n.tagName==='DETAILS')n.open=true;},true);
+}
+function filterBox(form){
+ const doc=form.ownerDocument;
+ // Creation stays outside filters. Moving real buttons preserves delegated actions.
+ const creation=Array.from(form.querySelectorAll('button[data-action]')).filter(b=>/^(goals-empty|principle-new)$/.test(b.dataset.action));
+ if(creation.length){const bar=el(doc,'div','ux-create');for(const b of creation){b.classList.remove('secondary');b.classList.add('primary');bar.append(b);}form.before(bar);}
+ const active=Array.from(form.elements).filter(x=>x.name&&x.type!=='button'&&x.type!=='submit'&&x.type!=='reset').some(x=>x.type==='checkbox'?x.checked:x.tagName==='SELECT'?x.selectedIndex>0:!!x.value.trim());
+ const d=panel(doc,active?'Zoeken & filters · actief':'Zoeken & filters',form.id);form.before(d);d.append(form);
+ // Keep current values available after collapsing, never disable controls.
+}
+function compactCards(main,view){
+ const prefix={milestones:'ach-open-milestones-',bucket:'ach-open-bucket-',reflections:'reflect-open-',journal:'reflect-open-',cycles:'cycle-open-'}[view];
+ if(!prefix)return;
+ for(const grid of main.querySelectorAll('.development-grid')){
+  const cards=Array.from(grid.children).filter(x=>x.matches('article.exec-card'));
+  if(!cards.length||!cards.every(c=>c.querySelector('button[data-action^="'+prefix+'"]')))continue;
+  grid.classList.add('ux-record-list');
+  for(const card of cards){
+   const old=card.querySelector('button[data-action^="'+prefix+'"]'),doc=card.ownerDocument;
+   const b=el(doc,'button','ux-record-row');b.type='button';b.dataset.action=old.dataset.action;
+   const body=el(doc,'span','ux-record-body');
+   body.append(el(doc,'strong','',card.querySelector('h3')?.textContent||old.textContent));
+   const meta=[card.querySelector('.eyebrow')?.textContent,card.querySelector('.goal-meta')?.textContent,card.querySelector('.exec-progress>span')?.textContent,card.querySelector('.cycle-progress>div')?.textContent,card.querySelector('.goal-status')?.textContent].filter(Boolean).map(t=>t.trim()).filter(Boolean);
+   if(meta.length)body.append(el(doc,'small','',meta.join(' · ')));
+   b.append(body,el(doc,'span','ux-chevron','›'));card.replaceWith(b);
+  }
+ }
+}
+function reduceButtons(main,view){
+ const doc=main.ownerDocument;
+ for(const tabs of main.querySelectorAll('.exec-tabs,.reflection-intro>.actions')){
+  const buttons=Array.from(tabs.children).filter(x=>x.tagName==='BUTTON'&&x.dataset.action);
+  let keep;
+  if(view==='actions'&&buttons.some(b=>b.dataset.action.startsWith('exec-group-')))keep=b=>['exec-group-today','exec-group-inbox','exec-group-week'].includes(b.dataset.action)||b.classList.contains('primary');
+  else if(view==='reflections'&&buttons.some(b=>b.dataset.action.startsWith('reflect-new-')))keep=b=>['reflect-new-daily','reflect-new-weekly'].includes(b.dataset.action);
+  else if(view==='journal'&&buttons.some(b=>b.dataset.action.startsWith('reflect-new-')))keep=b=>b.dataset.action==='reflect-new-journal';
+  else if(view==='journey'&&buttons.some(b=>b.dataset.action==='journey-event-new'))keep=b=>b.dataset.action==='journey-event-new';
+  else if(view==='cycles'&&buttons.some(b=>b.dataset.action==='cycle-new'))keep=b=>b.dataset.action==='cycle-new'||b.dataset.action==='cycle-list';
+  if(!keep)continue;
+  const more=buttons.filter(b=>!keep(b));if(!more.length)continue;
+  const d=panel(doc,'Meer',view+'-more-actions');d.classList.add('ux-inline-more');
+  for(const b of more){b.classList.remove('primary');b.classList.add('secondary');d.append(b);}
+  tabs.append(d);
+ }
+}
+export function captureUX(root){
+ const main=root.querySelector('#main-content');if(!main)return null;
+ return {view:main.dataset.uxView,screen:main.dataset.uxScreen,scroll:main.ownerDocument.defaultView?.scrollY??0,open:Object.fromEntries(Array.from(root.querySelectorAll('details[data-ux-key]')).map(d=>[d.dataset.uxKey,d.open]))};
+}
+export function simplifyWorkspace(root,view,previous){
+ const main=root.querySelector('#main-content');if(!main)return;
+ main.dataset.uxView=view;const doc=main.ownerDocument;
+ const forms=Array.from(main.querySelectorAll('form'));
+ const screen=forms.find(f=>!f.id.endsWith('-filter')&&f.id!=='habit-date')?.id|| (main.querySelector('.development-grid,.compact-list,.matrix-wrap,.journey-timeline')?'list':'other');
+ main.dataset.uxScreen=screen;
+ for(const form of forms){if(form.id.endsWith('-filter'))filterBox(form);else setupForm(form);}
+ compactCards(main,view);reduceButtons(main,view);
+ if(view==='home'){
+  const shortcuts=main.querySelector('.quick-grid');if(shortcuts){for(const b of shortcuts.querySelectorAll('[data-action="nav-cycles"],[data-action="nav-mandala"]')){const detail=Array.from(main.querySelectorAll('.dashboard-details')).find(d=>d.querySelector('summary')?.textContent.includes(b.dataset.action==='nav-cycles'?'Focus':'richting'));if(detail)detail.append(b);}}
+  const status=main.querySelector('.notice');if(status?.textContent==='Gegevens lokaal opgeslagen.')status.classList.add('ux-save-notice');
+ }
+ // Sidebar: daily navigation visible; secondary groups expand only on demand or if active.
+ for(const group of root.querySelectorAll('.desktop-nav .nav-group')){
+  const title=group.querySelector('.nav-label');if(!title||title.textContent==='Dagelijks')continue;
+  const d=panel(doc,title.textContent,'nav-'+title.textContent);d.classList.add('ux-nav-group');d.open=!!group.querySelector('[aria-current="page"]');title.remove();while(group.firstChild)d.append(group.firstChild);group.append(d);
+ }
+ if(view==='goals'||view==='principles'||view==='milestones'||view==='bucket'||view==='mandala'){
+  const stats=main.querySelector('.mandala-summary');if(stats){const d=panel(doc,'Statistieken',view+'-stats');stats.before(d);d.append(stats);}
+ }
+ // Preserve disclosure state within the same screen, including after check-ins.
+ if(previous?.view===view&&previous.screen===screen){
+  for(const d of root.querySelectorAll('details[data-ux-key]'))if(Object.hasOwn(previous.open,d.dataset.uxKey)&&!d.querySelector('[aria-current="page"]'))d.open=previous.open[d.dataset.uxKey];
+  if(screen==='list'||view==='home')doc.defaultView?.scrollTo(0,previous.scroll);
+ }
+ // If the user opens a row menu, keep at most one open.
+ for(const menu of main.querySelectorAll('.row-menu'))menu.addEventListener('toggle',()=>{if(menu.open)for(const other of main.querySelectorAll('.row-menu[open]'))if(other!==menu)other.open=false;});
+}

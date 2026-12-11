@@ -1,3 +1,11 @@
+# 1.8.0-beta.3 — Rustige werkruimte
+
+- Compacte records voor mijlpalen, bucketlist, dagboek, reflecties en cycli.
+- Optionele velden, filters en secundaire navigatie op aanvraag; bestaande formulieren en opslag blijven behouden.
+- Gewoontes tonen standaard openstaande registraties. Dagelijkse acties en schrijven krijgen voorrang.
+- Nieuwe reflecties en dagboeknotities worden standaard als afgerond opgeslagen; concept blijft beschikbaar.
+- Geen wijziging aan het kluisschema, beveiliging of Firebase-configuratie.
+
 # Fase 9 — 1.8.0-beta.2
 
 - Compacte daglijst, interactieve weekmatrix, aparte beheerweergave en zoekveld voor gewoontes.
