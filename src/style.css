@@ -42,3 +42,5 @@ html{scroll-padding-bottom:100px;scroll-padding-top:12px}button,select,summary{-
 label[data-domain-accent]{padding-left:9px;background-size:3px 100%}
 .ux-record-row[data-domain-accent]:hover,.goal-row[data-domain-accent]:hover{background-color:#f8f6fc;background-image:var(--domain-accent)}
 .writing-editor{max-width:740px}.writing-editor textarea{resize:vertical;min-height:84px;line-height:1.55}.writing-editor .reflection-block{padding:10px 0;border-bottom:1px solid var(--line)}.writing-editor .reflection-block h3{font-size:.9rem;margin:0 0 5px}.writing-editor .reflection-block p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.writing-editor .ux-disclosure{margin:12px 0}.writing-editor .ux-disclosure>section{padding:8px 12px}.writing-editor [data-type="journal"] textarea{min-height:240px}
+
+.group-label[data-domain-accent]{background-image:var(--domain-accent);background-size:4px 100%;background-repeat:no-repeat;background-position:left center;padding-left:12px}

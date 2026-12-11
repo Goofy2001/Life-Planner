@@ -1,4 +1,4 @@
-import {REFLECTION_TYPES,PERIODIC,blankEntry,periodStart,periodEnd,searchReflections,domainHistory} from './reflections.js';
+import {REFLECTION_TYPES,PERIODIC,blankEntry,periodStart,periodEnd,searchReflections} from './reflections.js';
 import {dateBE} from './model.js';
 import {localDate} from './execution.js';
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
@@ -7,11 +7,9 @@ const input=(label,name,value,extra='')=>`<label>${label}<input name="${name}" v
 const area=(label,name,value,max,rows=4)=>`<label>${label}<textarea name="${name}" rows="${rows}" maxlength="${max}">${esc(value)}</textarea></label>`;
 const opts=(entries,val)=>entries.map(([k,t])=>`<option value="${esc(k)}" ${k===String(val??'')?'selected':''}>${esc(t)}</option>`).join('');
 const select=(label,name,entries,val)=>`<label>${label}<select name="${name}">${opts(entries,val)}</select></label>`;
-const ratings=(label,name,value,max)=>select(label,name,[['','Niet beoordeeld'],...Array.from({length:max},(_,i)=>[String(i+1),`${i+1} / ${max}`])],value);
 const periodLabel=x=>x.type==='weekly'?`${dateBE(x.date)} – ${dateBE(periodEnd(x.type,x.date))}`:x.type==='monthly'?x.date.slice(5,7)+'-'+x.date.slice(0,4):x.type==='yearly'?x.date.slice(0,4):dateBE(x.date);
 const title=(t,sub)=>`<div class="page-title"><span class="eyebrow">BEWUST LEVEN</span><h1>${t}</h1><p>${sub}</p></div>`;
 const display=(name,value)=>value?.trim()?`<section class="reflection-block"><h3>${name}</h3><p>${esc(value)}</p></section>`:'';
-const evalForm=(label,prefix,items,old,max)=>`<details class="reflection-evals" ${old.length?'open':''}><summary>${label} (${old.length} ingevuld)</summary>${items.map(item=>{const x=old.find(y=>y.id===item.id);return `<div class="reflection-eval"><strong>${esc(x?.label??item.label)}</strong>${ratings('Score',prefix+'-rating-'+item.id,x?.rating,max)}${area('Toelichting',prefix+'-note-'+item.id,x?.note??'',1000,2)}</div>`;}).join('')||'<p>Nog geen onderdelen ingevuld in je Mandala of principes.</p>'}</details>`;
 const tags=x=>x.tags.map(t=>`<span class="exec-tag">${esc(t)}</span>`).join('');
 // Reflection is a written evaluation, not a mood/energy or habit scorecard.
 const questions=[['Wat ging goed?','wins'],['Wat ging minder goed?','challenges'],['Wat heb ik geleerd?','lessons'],['Wat wil ik anders doen?','nextSteps']];
