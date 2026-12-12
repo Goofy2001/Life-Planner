@@ -11,3 +11,5 @@ Doel: een dagelijkse registratie in één handeling, minimaal noodzakelijke invo
 - Offline demo en bestaande kluis: back-up/herstel en synchronisatiecontrole, zonder migratie.
 
 - Doelkeuze: maak een gewoonte, actie, principe, mijlpaal, bucketlistitem, cyclus en levensgebeurtenis aan. Kies eerst een domein; enkel de bijbehorende ingevulde subdoelen zijn zichtbaar. Wissel van domein, voeg een tweede koppeling toe en verwijder een chip. Sla op en heropen: alle koppelingen moeten behouden blijven. Een nieuw principe mag niet automatisch aan het eerste doel gekoppeld zijn. Test ook doelfilters en herstel na een mislukte opslag.
+
+- Cycluswizard: test Basis → Focus → Plan, teruggaan zonder gegevensverlies, ongeldige datum, vijf focusdoelen, alleen aanbevolen/alle/gekoppelde items, behouden van afgeronde/geselecteerde items, opslaan en heropenen. Actieve cyclus behoudt vaste startdatum en minstens één focusdoel. Controleer fout bij opslaan: herstel alle waarden en actieve stap.

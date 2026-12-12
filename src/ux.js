@@ -1,3 +1,4 @@
+import {enhanceCycleEditor} from './cycle-editor.js';
 import {enhanceGoalPickers} from './goal-picker.js';
 import {DOMAIN_COLORS,domainIndices} from './mandala.js';
 // Presentation-only progressive disclosure. Existing controls, form names and event routes
@@ -22,6 +23,7 @@ function flatten(form){
 }
 function setupForm(form){
  const id=form.id,doc=form.ownerDocument;
+ if(id==='cycle-form'&&form.hasAttribute('data-cycle-wizard'))return;
  const rules={
  'habit-form':[['Meetwijze (optioneel)',['quantitative','target','unit']],['Extra instellingen',['notes','state','from']]],
  'action-form':[['Extra opties',['notes','status','priority','deadline','subtasks']]],
@@ -119,6 +121,7 @@ export function simplifyWorkspace(root,view,previous,domains=[]){
  for(const form of forms){if(form.id.endsWith('-filter'))filterBox(form);else setupForm(form);}
  compactCards(main,view);reduceButtons(main,view);
  enhanceGoalPickers(main,domains);
+ enhanceCycleEditor(main);
  // Large optional link pickers get local search. No named control or data is added.
  for(const box of main.querySelectorAll('fieldset.exec-goals,fieldset.journey-goals,.cycle-picker')){
   if(box.closest('.goal-picker'))continue;
