@@ -1,3 +1,15 @@
+# 1.8.0-beta.3 — Rustige werkruimte
+
+- 90-dagencyclus aanmaken en bewerken in drie stappen (Basis, Focus, Plan), met live einddatum, relevante optionele koppelingen en compact eindoverzicht.
+- Gekoppelde doelen kiezen via levensdomein → subdoel in alle aanmaak- en bewerkformulieren en doelfilters. Selecties uit verschillende domeinen blijven zichtbaar en bewaard.
+- De acht Mandala-kleuren keren terug bij gekoppelde gewoontes, acties, doelen, principes, mijlpalen, bucketlist, cycli en Life Journey. Meerdere domeinen krijgen een gedeeld accent; ongekoppelde items blijven neutraal.
+- Reflecties bevatten enkel vier tekstvragen. Dagboek en dankbaarheid hebben eigen eenvoudige formulieren. Oude scores en aanvullende gegevens blijven bewaard en zichtbaar via de historiek.
+- Compacte records voor mijlpalen, bucketlist, dagboek, reflecties en cycli.
+- Optionele velden, filters en secundaire navigatie op aanvraag; bestaande formulieren en opslag blijven behouden.
+- Gewoontes tonen standaard openstaande registraties. Dagelijkse acties en schrijven krijgen voorrang.
+- Nieuwe reflecties en dagboeknotities worden standaard als afgerond opgeslagen; concept blijft beschikbaar.
+- Geen wijziging aan het kluisschema, beveiliging of Firebase-configuratie.
+
 # Fase 9 — 1.8.0-beta.2
 
 - Compacte daglijst, interactieve weekmatrix, aparte beheerweergave en zoekveld voor gewoontes.
