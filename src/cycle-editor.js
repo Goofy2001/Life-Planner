@@ -11,15 +11,20 @@ export function cycleLinkVisible(row,focus,mode,query=''){
  if(!match)return false;
  return mode==='all'||(mode==='selected'?row.selected:row.selected||(row.available&&row.goalIds.some(id=>focus.includes(id))));
 }
+export function cycleHabitAvailable(schedules,start,end){
+ if(!start||!end)return false;
+ const current=[...schedules].reverse().find(s=>s.from<=start);
+ return current?.state==='active'||schedules.some(s=>s.from>start&&s.from<=end&&s.state==='active');
+}
 export function cycleDateRange(value){
  try{const start=parseDateBE(value);return start?dateBE(cycleEnd(start)):'';}catch{return '';}
 }
 const linkTypes=[['habitIds','Gewoontes'],['actionIds','Acties'],['milestoneIds','Mijlpalen']];
 function linkGroup(name,title,rows,selected){
- return `<details class="cycle-link-group" data-cycle-group="${name}"><summary><span>${title}</span><small data-cycle-count>${selected.length} gekozen</small></summary><div class="cycle-link-tools"><label>Toon<select data-cycle-filter><option value="focus">Bij mijn focus</option><option value="selected">Gekoppeld</option><option value="all">Alle items</option></select></label><label>Zoeken<input type="search" data-cycle-query placeholder="Zoek ${title.toLowerCase()}"></label></div><div class="cycle-choice-list">${rows.map(r=>`<label class="cycle-choice" data-cycle-row data-goals="${esc((r.goalIds??[]).join(' '))}" data-available="${r.available?'yes':'no'}" data-title="${esc(r.title)}" ${domainAccent(r.goalIds??[])}><input type="checkbox" name="${name}" value="${esc(r.id)}" ${selected.includes(r.id)?'checked':''}><span><strong>${esc(r.title)}</strong><small>${esc(r.info)}</small></span></label>`).join('')}</div><p class="cycle-no-results" data-cycle-empty hidden></p></details>`;
+ return `<details class="cycle-link-group" data-cycle-group="${name}"><summary><span>${title}</span><small data-cycle-count>${selected.length} gekozen</small></summary><div class="cycle-link-tools"><label>Toon<select data-cycle-filter><option value="focus">Bij mijn focus</option><option value="selected">Gekoppeld</option><option value="all">Alle items</option></select></label><label>Zoeken<input type="search" data-cycle-query placeholder="Zoek ${title.toLowerCase()}"></label></div><div class="cycle-choice-list">${rows.map(r=>`<label class="cycle-choice" data-cycle-row data-goals="${esc((r.goalIds??[]).join(' '))}" data-available="${r.available?'yes':'no'}" ${r.schedules?`data-schedules="${esc(JSON.stringify(r.schedules.map(s=>({from:s.from,state:s.state}))))}"`:``} data-title="${esc(r.title)}" ${domainAccent(r.goalIds??[])}><input type="checkbox" name="${name}" value="${esc(r.id)}" ${selected.includes(r.id)?'checked':''}><span><strong>${esc(r.title)}</strong><small>${esc(r.info)}</small></span></label>`).join('')}</div><p class="cycle-no-results" data-cycle-empty hidden></p></details>`;
 }
 export function renderCycleLinkGroups(p,c){
- const habits=p.execution.habits.map(h=>{const s=scheduleAt(h,c.start)??h.schedules[0];return {...h,available:s?.state==='active'||h.schedules.some(x=>x.from>c.start&&x.from<=cycleEnd(c.start)&&x.state==='active'),info:HABIT_STATES[s?.state]??'Toekomstig'};});
+ const habits=p.execution.habits.map(h=>{const s=scheduleAt(h,c.start)??h.schedules[0];return {...h,available:cycleHabitAvailable(h.schedules,c.start,cycleEnd(c.start)),info:HABIT_STATES[s?.state]??'Toekomstig'};});
  const actions=p.execution.actions.map(a=>({...a,available:!['archived','completed'].includes(a.status),info:ACTION_STATES[a.status]??a.status}));
  const milestones=p.achievements.milestones.map(m=>({...m,available:!['archived','reached'].includes(m.status),info:MILESTONE_STATES[m.status]??m.status}));
  return linkTypes.map(([name,title],i)=>linkGroup(name,title,[habits,actions,milestones][i],c[name])).join('');
@@ -39,20 +44,21 @@ export function enhanceCycleEditor(root,initialStep=1){
  let step=1;
  const update=()=>{
   const focus=focusInputs().map(x=>x.value),endDate=cycleDateRange(start.value);
+  const startISO=endDate?parseDateBE(start.value):'',endISO=endDate?parseDateBE(endDate):'';
   end.textContent=endDate?'Tot en met '+endDate+' · 90 kalenderdagen':'Kies een geldige startdatum.';
   const count=form.querySelector('[data-cycle-focus-count]');count.textContent=focus.length+' van 5 gekozen';
   form.querySelector('[data-cycle-focus-hint]').textContent=focus.length===0?'Kies bij voorkeur één tot drie doelen. Een geplande cyclus kan ook zonder focus worden bewaard.':focus.length>3?'Je hebt meerdere prioriteiten gekozen. Is dit haalbaar in 90 dagen?':'Houd je focus klein en haalbaar.';
   for(const group of groups){
    const filter=group.querySelector('[data-cycle-filter]').value,query=group.querySelector('[data-cycle-query]').value;
    const rows=Array.from(group.querySelectorAll('[data-cycle-row]'));
-   let visible=0,selected=0,recommended=0;
+   let visible=0,selected=rows.filter(row=>row.querySelector('input').checked).length,recommended=0;
    for(const row of rows){
-    const input=row.querySelector('input'),record={title:row.dataset.title,goalIds:row.dataset.goals.split(' ').filter(Boolean),available:row.dataset.available==='yes',selected:input.checked};
-    selected+=Number(input.checked);
+    const input=row.querySelector('input'),record={title:row.dataset.title,goalIds:row.dataset.goals.split(' ').filter(Boolean),available:row.dataset.schedules?cycleHabitAvailable(JSON.parse(row.dataset.schedules),startISO,endISO):row.dataset.available==='yes',selected:input.checked};
+    input.disabled=selected>=100&&!input.checked;
     recommended+=Number(record.available&&record.goalIds.some(id=>focus.includes(id)));
     row.hidden=!cycleLinkVisible(record,focus,filter,query);if(!row.hidden)visible++;
    }
-   group.querySelector('[data-cycle-count]').textContent=selected+' gekozen · '+recommended+' passend';
+   group.querySelector('[data-cycle-count]').textContent=selected+' gekozen · '+recommended+' passend'+(selected>=100?' · maximum bereikt':'');
    const empty=group.querySelector('[data-cycle-empty]');empty.hidden=visible!==0;
    empty.textContent=!rows.length?'Nog geen items in deze module.':filter==='focus'&&!query?'Geen passende items. Kies Alle items om andere koppelingen te bekijken.':'Geen items voor deze selectie.';
   }
