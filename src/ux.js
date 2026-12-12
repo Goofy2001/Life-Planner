@@ -1,3 +1,4 @@
+import {enhanceGoalPickers} from './goal-picker.js';
 import {DOMAIN_COLORS,domainIndices} from './mandala.js';
 // Presentation-only progressive disclosure. Existing controls, form names and event routes
 // stay intact; collapsed fields remain part of FormData.
@@ -109,7 +110,7 @@ export function captureUX(root){
  const main=root.querySelector('#main-content');if(!main)return null;
  return {view:main.dataset.uxView,screen:main.dataset.uxScreen,scroll:main.ownerDocument.defaultView?.scrollY??0,open:Object.fromEntries(Array.from(root.querySelectorAll('details[data-ux-key]')).map(d=>[d.dataset.uxKey,d.open]))};
 }
-export function simplifyWorkspace(root,view,previous){
+export function simplifyWorkspace(root,view,previous,domains=[]){
  const main=root.querySelector('#main-content');if(!main)return;
  main.dataset.uxView=view;const doc=main.ownerDocument;
  const forms=Array.from(main.querySelectorAll('form'));
@@ -117,6 +118,7 @@ export function simplifyWorkspace(root,view,previous){
  main.dataset.uxScreen=screen;
  for(const form of forms){if(form.id.endsWith('-filter'))filterBox(form);else setupForm(form);}
  compactCards(main,view);reduceButtons(main,view);
+ enhanceGoalPickers(main,domains);
  // Large optional link pickers get local search. No named control or data is added.
  for(const box of main.querySelectorAll('fieldset.exec-goals,fieldset.journey-goals,.cycle-picker')){
   if(box.closest('.goal-picker'))continue;

@@ -9,3 +9,5 @@ Doel: een dagelijkse registratie in één handeling, minimaal noodzakelijke invo
 - Cyclus en Life Journey: records openen, nieuwe records opslaan, archief en filters bereiken.
 - Desktop en smartphone (320px/390px): navigatie, toetsenbord, focus, menu's, weekmatrix, invoer en foutmeldingen testen.
 - Offline demo en bestaande kluis: back-up/herstel en synchronisatiecontrole, zonder migratie.
+
+- Doelkeuze: maak een gewoonte, actie, principe, mijlpaal, bucketlistitem, cyclus en levensgebeurtenis aan. Kies eerst een domein; enkel de bijbehorende ingevulde subdoelen zijn zichtbaar. Wissel van domein, voeg een tweede koppeling toe en verwijder een chip. Sla op en heropen: alle koppelingen moeten behouden blijven. Een nieuw principe mag niet automatisch aan het eerste doel gekoppeld zijn. Test ook doelfilters en herstel na een mislukte opslag.
