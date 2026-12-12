@@ -87,8 +87,13 @@ export function enhanceCycleEditor(root,initialStep=1){
  for(const tab of tabs)tab.addEventListener('click',()=>navigate(Number(tab.dataset.cycleTab)));
  prev.addEventListener('click',()=>navigate(step-1));next.addEventListener('click',()=>navigate(step+1));
  // Hidden controls remain enabled and named so FormData contains all steps.
- form.addEventListener('input',e=>{if(e.target===title||e.target===start)e.target.setCustomValidity('');update();});
- form.addEventListener('change',update);
+ form.addEventListener('input',e=>{
+  if(e.target.matches('[data-cycle-query],[data-cycle-filter]'))e.stopPropagation();
+  if(e.target===title||e.target===start)e.target.setCustomValidity('');
+  // The root's Belgian date formatter runs later in the input event's bubble phase.
+  if(e.target===start)queueMicrotask(update);else update();
+ });
+ form.addEventListener('change',e=>{if(e.target.matches('[data-cycle-query],[data-cycle-filter]'))e.stopPropagation();update();});
  form.addEventListener('invalid',e=>{const panel=e.target.closest('[data-cycle-step]');if(panel)show(Number(panel.dataset.cycleStep));},true);
  form.addEventListener('submit',e=>{
   if(step!==3){e.preventDefault();e.stopPropagation();navigate(step+1);return;}
