@@ -22,3 +22,56 @@ test('ongeldige koppelingen, hoeveelheden, dubbele ID, datums en frequenties wor
 test('views veilig, navigatie, formulieren, gekoppelde doelen en dashboard',()=>{let p=habit(p0(),{},'2026-12-01','<script>');p=task(p,{title:'<img onerror=alert(1)>',notes:'</textarea>'});const h=p.execution.habits[0],a=p.execution.actions[0];const html=[renderHabits(p,{day:today},today),renderHabits(p,{day:today,screen:'edit',id:h.id},today),renderHabits(p,{day:today,screen:'check',id:h.id},today),renderHabits(p,{day:today,screen:'history',id:h.id},today),renderActions(p,{filter:{group:'all'}},today),renderActions(p,{screen:'edit',id:a.id},today),renderExecutionDaily(p,today),renderGoalExecution(p,'d1g1')];for(const x of html){assert.ok(!x.includes('<script>'));assert.ok(!x.includes('<img onerror'));}assert.match(html[1],/id="habit-form"/);assert.match(html[2],/id="checkin-form"/);assert.match(html[5],/id="action-form"/);assert.match(html[7],/exec-new-habit-for-goal-d1g1/);});
 test('versleutelde back-up met check-ins en acties',async()=>{let p=habit(p0(),{quantitative:true,target:2,unit:'km'});p=log(p,today,'done',2);p=task(p,{subtasks:subtasksFromText('Stap 1\nStap 2')});const salt=newSalt(),key=await derive('een lange unieke testwachtzin',salt);const e=await seal(p,key,salt);assert.deepEqual(await open(parseBackup(JSON.stringify(backupFile(e))),key),p);assert.ok(!e.ciphertext.includes('Routine'));});
 test('archiveren en heropenen bewaart afgeronde actie en afrondingsdatum',()=>{let p=task(p0(),{status:'completed'}),a=p.execution.actions[0];p=editAction(p,a.id,{...a,status:'archived'},'2026-12-11T12:00:00Z');a=p.execution.actions[0];assert.equal(a.archivedFrom,'completed');assert.equal(a.completedAt,at);assert.deepEqual(validateProfile(p),p);p=editAction(p,a.id,{...a,status:a.archivedFrom},'2026-12-12T12:00:00Z');assert.equal(p.execution.actions[0].completedAt,at);assert.equal(p.execution.actions[0].archivedFrom,null);});
+
+test('calendar quarters reset in January and April, including leap years',async()=>{
+ const {periodBounds}=await import('../src/execution.js');
+ assert.deepEqual(periodBounds('quarterly','2024-02-29'),{start:'2024-01-01',end:'2024-03-31'});
+ assert.deepEqual(periodBounds('quarterly','2026-04-01'),{start:'2026-04-01',end:'2026-06-30'});
+ let p=habit(p0(),{frequency:'quarterly',count:3,quantitative:true,target:20,unit:'min'},'2026-09-01');
+ for(const [d,n] of [['2026-09-30',20],['2026-10-01',15],['2026-10-02',20]])p=log(p,d,'done',n);
+ const h=validateProfile(p).execution.habits[0];
+ assert.deepEqual(periodProgress(h,today,today),{from:'2026-10-01',to:'2026-12-31',done:1,target:3,status:'pending'});
+ assert.equal(periodProgress(h,'2027-01-01',today).done,0);
+ assert.equal(habitDay(h,'2026-10-01',today).status,'partial');
+ assert.throws(()=>habit(p0(),{frequency:'quarterly',count:93}));
+});
+
+test('each period shows only its own habits, while the matrix includes all schedules',()=>{
+ let p=p0();
+ const cases=[['daily','day'],['weekly','week'],['monthly','month'],['quarterly','quarter']];
+ for(const [frequency] of cases)p=habit(p,{frequency},'2026-12-01','Routine-'+frequency);
+ for(const [freq,habitMode] of cases){
+  const html=renderHabits(p,{habitMode},today);
+  for(const [other] of cases)assert.equal(html.includes('Routine-'+other),freq===other);
+ }
+ for(const habitMode of ['matrix','all'])assert.equal((renderHabits(p,{habitMode},today).match(/data-habit-row/g)??[]).length,4);
+ const dashboard=renderExecutionDaily(p,today);
+ assert.ok(dashboard.includes('Routine-daily')&&!dashboard.includes('Routine-quarterly'));
+ assert.match(dashboard,/exec-hmode-quarter/);
+});
+
+test('bulk status changes preserve logs, skip unchanged rows and reject future schedules atomically',async()=>{
+ const {planHabitState}=await import('../src/execution.js');
+ const p=habit(habit(log(habit(p0()),today)),{},'2027-01-01');
+ const [a,b,c]=p.execution.habits,ids=[a.id,b.id];
+ assert.throws(()=>planHabitState(p,[...ids,c.id],'paused',today,at),/toekomstige/);
+ assert.equal(a.schedules.length,1);
+ const result=planHabitState(p,ids,'paused',today,at);
+ assert.equal(result.tomorrow,1);
+ const [first,second]=validateProfile(result.profile).execution.habits;
+ assert.deepEqual(first.logs,a.logs);
+ assert.equal(first.schedules.at(-1).from,'2026-12-11');
+ assert.equal(second.schedules.at(-1).from,today);
+ const restored=planHabitState(result.profile,[b.id],'active',today,at);
+ assert.equal(restored.profile.execution.habits[1].schedules.at(-1).state,'active');
+ assert.throws(()=>planHabitState(p,['missing'],'archived',today,at));
+});
+
+test('a schedule change mid-quarter leaves both periods accessible',()=>{
+ let p=habit(p0(),{frequency:'quarterly',count:6},'2026-10-01');
+ p=change(log(p,'2026-11-03'),{count:4},today);
+ const html=renderHabits(p,{habitMode:'quarter'},today);
+ assert.match(html,/1\/6/);
+ assert.match(html,/0\/4/);
+ assert.equal((html.match(/data-action="exec-day-/g)??[]).length,1);
+});

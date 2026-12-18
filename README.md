@@ -1,6 +1,13 @@
-# Life Tracker — fase 9 beta.3 (1.8.0-beta.3)
+# Life Tracker — fase 9 beta.4 (1.8.0-beta.4)
 
 Persoonlijke, Nederlandstalige PWA, onafhankelijk van Work Tracker. Fase 1: profiel, versleuteling, offline/cloud, back-up en update. Fase 2: interactieve Mandala Chart. Fase 3: doelenbeheer en persoonlijke principes. Fase 4: Habit Tracker en actiebeheer. Fase 5: Mijlpalen en Bucket List. Fase 6: Reflecties, dagboek en grotere versleutelde opslag. Fase 7: 90-dagencycli en geïntegreerd dashboard. Fase 8: Life Journey, levenshoofdstukken en jaaroverzichten. De applicatie behoudt dezelfde Firebase-configuratie, opslaglocatie en eigenaarbeperking.
+
+## Nieuw in beta.4 — gewoontes per periode
+
+- Dag, Week, Maand en Kwartaal tonen elk hun eigen gewoontes. Dag bevat ook vaste weekdagen, intervallen en vrijblijvende gewoontes. Matrix behoudt het complete weekraster.
+- Kies een datum om een check-in te doen. De voortgang telt geslaagde dagen per kalenderweek (maandag–zondag), kalendermaand of kalenderkwartaal. Elke dag telt maximaal één keer. Een korter schema begrenst het doel tot het aantal beschikbare dagen.
+- Beheer groepeert alfabetisch per status. Filter op periode, status en levensdomein. Selecteer één of meer zichtbare gewoontes om te pauzeren, hervatten of archiveren. De wijziging gaat vandaag in, of morgen als er vandaag al een registratie is. Bewerk toekomstige schema’s afzonderlijk.
+- Bestaande gegevens blijven bruikbaar. Werk de app op alle apparaten bij vóór je het eerste kwartaaldoel opslaat. Oudere versies herkennen deze frequentie niet.
 
 ## Nieuw in beta.3 — grote lijsten
 

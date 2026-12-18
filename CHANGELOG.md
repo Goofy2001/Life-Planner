@@ -1,3 +1,10 @@
+# 1.8.0-beta.4 — Gewoontes per periode
+
+- Dag, Week, Maand en Kwartaal tonen elk hun eigen gewoontes. Dag bevat ook vaste weekdagen, intervallen en vrijblijvende gewoontes. Matrix behoudt het complete weekraster.
+- Kies een datum om een check-in te doen. De voortgang telt geslaagde dagen per kalenderweek (maandag–zondag), kalendermaand of kalenderkwartaal. Elke dag telt maximaal één keer. Een korter schema begrenst het doel tot het aantal beschikbare dagen.
+- Beheer groepeert alfabetisch per status. Filter op periode, status en levensdomein. Selecteer één of meer zichtbare gewoontes om te pauzeren, hervatten of archiveren. De wijziging gaat vandaag in, of morgen als er vandaag al een registratie is. Bewerk toekomstige schema’s afzonderlijk.
+- Bestaande gegevens blijven bruikbaar. Werk de app op alle apparaten bij vóór je het eerste kwartaaldoel opslaat. Oudere versies herkennen deze frequentie niet.
+
 # Fase 9 — 1.8.0-beta.3
 
 - Vandaag toont maximaal vijf open gewoontes. Een check-in verplaatst de gewoonte naar **Gedaan**, waar je ze weer kunt openen.

@@ -1,5 +1,5 @@
 import {findGoal,goalIds,validDate,PRIORITIES} from './goals.js';
-export const FREQUENCIES={daily:'Dagelijks',weekdays:'Vaste weekdagen',weekly:'X keer per week',monthly:'X keer per maand',interval:'Elke X dagen',optional:'Vrijblijvend'};
+export const FREQUENCIES={daily:'Dagelijks',weekdays:'Vaste weekdagen',weekly:'X keer per week',monthly:'X keer per maand',quarterly:'X keer per kwartaal',interval:'Elke X dagen',optional:'Vrijblijvend'};
 export const HABIT_STATES={active:'Actief',paused:'Gepauzeerd',archived:'Gearchiveerd'};
 export const ACTION_STATES={inbox:'Inbox',planned:'Gepland',waiting:'Wachtend',completed:'Afgerond',archived:'Gearchiveerd'};
 export const CHECK_STATES={done:'Gedaan',skipped:'Overgeslagen',missed:'Gemist'};
@@ -20,7 +20,7 @@ const number=(v,min,max,integer=false)=>{if(typeof v!=='number'||!Number.isFinit
 const idCheck=(id,prefix)=>{if(typeof id!=='string'||!new RegExp(`^${prefix}-[a-f0-9-]{36}$`).test(id))throw Error('Ongeldige ID.');return id;};
 const idNew=prefix=>prefix+'-'+crypto.randomUUID();
 function links(ids,mandala){if(!Array.isArray(ids)||ids.length>64||new Set(ids).size!==ids.length||ids.some(id=>!goalIds.includes(id)||!findGoal(mandala,id).goal.title.trim()))throw Error('Kies bestaande ingevulde doelen.');return ids;}
-export function scheduleFields(s){if(!s)throw Error('Ongeldig schema.');const frequency=enumVal(s.frequency,FREQUENCIES);const days=frequency==='weekdays'?s.days:[];if(!Array.isArray(days)||days.some(d=>!Number.isInteger(d)||d<1||d>7)||new Set(days).size!==days.length||frequency==='weekdays'&&!days.length)throw Error('Kies minstens één geldige weekdag.');if(typeof s.quantitative!=='boolean')throw Error('Ongeldige meetwijze.');return {frequency,days:[...days].sort(),count:frequency==='weekly'?number(s.count,1,7,true):frequency==='monthly'?number(s.count,1,31,true):frequency==='interval'?number(s.count,1,365,true):1,quantitative:s.quantitative,target:s.quantitative?number(s.target,0.001,1000000):1,unit:s.quantitative?str(s.unit,30).trim():'',state:enumVal(s.state,HABIT_STATES)};}
+export function scheduleFields(s){if(!s)throw Error('Ongeldig schema.');const frequency=enumVal(s.frequency,FREQUENCIES);const days=frequency==='weekdays'?s.days:[];if(!Array.isArray(days)||days.some(d=>!Number.isInteger(d)||d<1||d>7)||new Set(days).size!==days.length||frequency==='weekdays'&&!days.length)throw Error('Kies minstens één geldige weekdag.');if(typeof s.quantitative!=='boolean')throw Error('Ongeldige meetwijze.');return {frequency,days:[...days].sort(),count:frequency==='weekly'?number(s.count,1,7,true):frequency==='monthly'?number(s.count,1,31,true):frequency==='quarterly'?number(s.count,1,92,true):frequency==='interval'?number(s.count,1,365,true):1,quantitative:s.quantitative,target:s.quantitative?number(s.target,0.001,1000000):1,unit:s.quantitative?str(s.unit,30).trim():'',state:enumVal(s.state,HABIT_STATES)};}
 export const defaultSchedule=()=>({frequency:'daily',days:[],count:1,quantitative:false,target:1,unit:'',state:'active'});
 const habitFields=(h,m)=>({title:title(h.title),notes:str(h.notes,1000),goalIds:links(h.goalIds,m)});
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -42,10 +42,45 @@ export function logHabit(p,id,d,values,at=new Date().toISOString(),today=localDa
  date(d);if(d>today)throw Error('Een toekomstige datum kan niet worden afgevinkt.');const h=p.execution.habits.find(x=>x.id===id);if(!h)throw Error('Onbekende gewoonte.');const s=scheduleAt(h,d);if(!s||s.state!=='active')throw Error('Deze gewoonte is niet actief op die datum.');const logs={...h.logs};if(values===null)delete logs[d];else{const v=checkFields(values);if(v.state==='done'&&v.amount<=0)throw Error('Voer een positieve hoeveelheid in.');logs[d]={...v,amount:v.state==='done'?(s.quantitative?v.amount:1):0,at:stamp(at)};}return replace(p,'habits',{...h,logs},stamp(at));
 }
 export function habitDay(h,d,today=localDate()){
- const s=scheduleAt(h,d),entry=h.logs[d];if(entry){const status=entry.state==='done'&&s.quantitative&&entry.amount<s.target?'partial':entry.state;return {status,entry,schedule:s};}if(!s||s.state!=='active')return {status:'not-planned',schedule:s};if(s.frequency==='optional')return {status:'optional',schedule:s};if(['weekly','monthly'].includes(s.frequency))return {status:'quota',schedule:s};if(!plannedAt(h,d))return {status:'not-planned',schedule:s};return {status:d<today?'missed':d>today?'future':'pending',schedule:s};
+ const s=scheduleAt(h,d),entry=h.logs[d];if(entry){const status=entry.state==='done'&&s.quantitative&&entry.amount<s.target?'partial':entry.state;return {status,entry,schedule:s};}if(!s||s.state!=='active')return {status:'not-planned',schedule:s};if(s.frequency==='optional')return {status:'optional',schedule:s};if(Object.hasOwn(PERIODS,s.frequency))return {status:'quota',schedule:s};if(!plannedAt(h,d))return {status:'not-planned',schedule:s};return {status:d<today?'missed':d>today?'future':'pending',schedule:s};
+}
+export const PERIODS={weekly:'week',monthly:'maand',quarterly:'kwartaal'};
+export const habitModeFor=frequency=>({weekly:'week',monthly:'month',quarterly:'quarter'})[frequency]??'day';
+export function periodBounds(frequency,d){
+ if(frequency==='weekly'){
+  const start=startWeek(d);
+  return {start,end:addDays(start,6)};
+ }
+ if(frequency==='monthly')return {start:startMonth(d),end:endMonth(d)};
+ if(frequency!=='quarterly')throw Error('Onbekende periode.');
+ const month=Number(d.slice(5,7)),first=month-(month-1)%3;
+ const boundary=m=>d.slice(0,5)+String(m).padStart(2,'0')+'-01';
+ return {start:boundary(first),end:endMonth(boundary(first+2))};
+}
+
+// Plan the whole selection before saving. Never overwrite a future schedule or a check-in.
+export function planHabitState(p,ids,state,today=localDate(),at=new Date().toISOString()){
+ enumVal(state,HABIT_STATES);
+ const selected=new Set(ids);
+ if(!selected.size)throw Error('Selecteer minstens één gewoonte.');
+ let changed=0,tomorrow=0;
+ const habits=p.execution.habits.map(h=>{
+  if(!selected.delete(h.id))return h;
+  const last=h.schedules.at(-1);
+  if(last.from>today)throw Error('Pas het toekomstige schema van ‘'+h.title+'’ afzonderlijk aan.');
+  if(last.state===state)return h;
+  const from=h.logs[today]?addDays(today,1):today;
+  if(from!==today)tomorrow++;
+  changed++;
+  const schedules=last.from===from?h.schedules.slice(0,-1):h.schedules;
+  return {...h,schedules:[...schedules,{...last,from,state}]};
+ });
+ if(selected.size)throw Error('Onbekende gewoonte.');
+ if(!changed)throw Error('Alle geselecteerde gewoontes hebben deze status al.');
+ return {changed,tomorrow,profile:{...p,execution:{...p.execution,habits},updatedAt:stamp(at)}};
 }
 export function periodProgress(h,d,today=localDate()){
- const s=scheduleAt(h,d);if(!s||s.state!=='active'||!['weekly','monthly'].includes(s.frequency))return null;const start=s.frequency==='weekly'?startWeek(d):startMonth(d),end=s.frequency==='weekly'?addDays(start,6):endMonth(d);const next=h.schedules.find(x=>x.from>s.from);const from=start<s.from?s.from:start,to=next&&next.from<=end?addDays(next.from,-1):end;const target=Math.min(s.count,epoch(to)-epoch(from)+1);const done=Object.entries(h.logs).filter(([day,c])=>day>=from&&day<=to&&day<=today&&c.state==='done'&&c.amount>=s.target).length;return {from,to,done,target,status:done>=target?'done':to<today?'missed':'pending'};
+ const s=scheduleAt(h,d);if(!s||s.state!=='active'||!Object.hasOwn(PERIODS,s.frequency))return null;const {start,end}=periodBounds(s.frequency,d);const next=h.schedules.find(x=>x.from>s.from);const from=start<s.from?s.from:start,to=next&&next.from<=end?addDays(next.from,-1):end;const target=Math.min(s.count,epoch(to)-epoch(from)+1);const done=Object.entries(h.logs).filter(([day,c])=>day>=from&&day<=to&&day<=today&&c.state==='done'&&c.amount>=s.target).length;return {from,to,done,target,status:done>=target?'done':to<today?'missed':'pending'};
 }
 export function editAction(p,id,values,at=new Date().toISOString()){
  const fields=taskFields(values,p.mandala),old=id?p.execution.actions.find(x=>x.id===id):null;if(id&&!old)throw Error('Onbekende actie.');if(old&&same(taskFields(old,p.mandala),fields))return p;return replace(p,'actions',{id:old?.id??idNew('a'),...fields,createdAt:old?.createdAt??stamp(at),updatedAt:stamp(at),completedAt:fields.status==='completed'||fields.status==='archived'&&(old?.status==='completed'||old?.archivedFrom==='completed')?(old?.completedAt??at):null,archivedFrom:fields.status==='archived'?(old?.status==='archived'?old.archivedFrom:old?.status??'inbox'):null},at);
