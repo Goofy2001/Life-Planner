@@ -7,7 +7,7 @@ import {emptyAchievements,validateAchievements} from './achievements.js';
 import {emptyExecution,validateExecution} from './execution.js';
 import {emptyMandala,validateMandala} from './mandala.js';
 import {emptyDevelopment,validateDevelopment} from './goals.js';
-export const VERSION='1.8.0-beta.2';
+export const VERSION='1.8.0-beta.3';
 
 export const defaultProfile=()=>({schema:8,journey:emptyJourney(),cycles:emptyCycles(),reflections:emptyReflections(),achievements:emptyAchievements(),execution:emptyExecution(),development:emptyDevelopment(),mandala:emptyMandala(),name:'',vision:'',bio:'',birthDate:'',createdAt:new Date().toISOString(),updatedAt:null});
 export function dateBE(value){if(!value)return '—';const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(value);if(m)return `${m[3]}-${m[2]}-${m[1]}`;const d=new Date(value);if(Number.isNaN(+d))return '—';return new Intl.DateTimeFormat('nl-BE',{day:'2-digit',month:'2-digit',year:'numeric'}).format(d).replaceAll('/','-');}
