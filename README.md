@@ -1,6 +1,17 @@
-# Life Tracker — fase 9 beta.4 (1.8.0-beta.4)
+# Life Tracker — fase 9 beta.12 (1.8.0-beta.12)
 
 Persoonlijke, Nederlandstalige PWA, onafhankelijk van Work Tracker. Fase 1: profiel, versleuteling, offline/cloud, back-up en update. Fase 2: interactieve Mandala Chart. Fase 3: doelenbeheer en persoonlijke principes. Fase 4: Habit Tracker en actiebeheer. Fase 5: Mijlpalen en Bucket List. Fase 6: Reflecties, dagboek en grotere versleutelde opslag. Fase 7: 90-dagencycli en geïntegreerd dashboard. Fase 8: Life Journey, levenshoofdstukken en jaaroverzichten. De applicatie behoudt dezelfde Firebase-configuratie, opslaglocatie en eigenaarbeperking.
+
+## Routines en voortgang · beta.5 tot en met beta.12
+
+Maak vóór de update een versleutelde back-up en synchroniseer openstaande wijzigingen. Werk alle apparaten bij voordat je weer gegevens invoert. De eerste opslag in deze versie schrijft schema 9. Oudere versies kunnen die kluis niet openen.
+
+- **Vandaag** toont het huidige dagdeel, favorieten, de resterende tijd, maximaal drie acties en eventuele achterstand op periodedoelen. Via Tijd instellen geef je een dagelijks budget in minuten op. De inschatting gebruikt ingestelde minuten voor open vaste taken en periodedoelen die aandacht vragen. Drukke dag toont alleen essentiële gewoontes op Vandaag en in focus, tot je de optie uitzet of de dag wisselt.
+- **Routines** maak je door bij gewoontes dezelfde routinenaam in te vullen. Kies de routine op Vandaag. Doorloop de stappen of bevestig de resterende eenvoudige stappen samen. Registraties met een hoeveelheid of een bestaande notitie blijven altijd afzonderlijk. De dagdelen wisselen om 12 en 18 uur bij het opnieuw tonen van het scherm.
+- **Beheer** heeft een snelle editor, uitgebreide gegevens, sortering en groepsbewerkingen. Kies Eigen volgorde en versleep de handgreep of gebruik het menu. Selecteer zichtbare rijen en kies Meer bewerkingen om de routine, frequentie of hervatdatum te wijzigen. Een frequentiewijziging vervangt rustdagen. Pas geplande wijzigingen en speciale meetwijzen apart aan. De browser onthoudt filters en weergavekeuzes per modus, zonder zoektekst of routinenamen.
+- **Meten** omvat geslaagde dagen, een dagelijkse minimumhoeveelheid, een periodetotaal en een minimum per sessie. Kies + Sessie om een meting toe te voegen. Twee keer 20 minuten voldoet aan een dagminimum van 30 minuten, maar levert geen afzonderlijke sessie van 30 minuten op. Week-, maand- en kwartaaldoelen houden rekening met vaste rustdagen. De melding over haalbaarheid gaat uit van de resterende geplande dagen.
+- **Statistieken** vergelijkt 7, 30, 90 en 365 dagen met de vorige periode. Het percentage telt geplande dagen en afgesloten doelperiodes. Dagen zonder verplichting tellen niet mee. De langste reeks gebruikt de laatste 730 dagen. De tijdsbesteding is een schatting met de huidige tijd per sessie.
+- **Mandala** toont activiteit via geslaagde registraties, afgeronde acties, mijlpalen en gekoppelde reflecties. Groen betekent activiteit in de laatste 30 dagen. Oranje betekent oudere activiteit en grijs geen registratie. Koppel doelen in het reflectieformulier. Open een subdoel om de samenhang met routines, acties, principes en de actieve cyclus te bekijken.
 
 ## Nieuw in beta.4 — gewoontes per periode
 
@@ -116,7 +127,7 @@ npm run update -- ../life-tracker-1.8.0-beta.2
 npm run deploy
 ```
 
-De `.env`, bestaande Firebase-project-ID en eigenaar-UID blijven behouden. Open de bestaande hosting-URL en installeer de PWA-update als die wordt aangeboden. Open alle apparaten opnieuw met fase 9 voordat je wijzigingen aanbrengt. Schema 1–7 worden bij lezen in het geheugen naar schema 8 gemigreerd; pas bij opslaan wordt schema 8 geschreven. Oudere clients kunnen schema 8 niet lezen. Forceer nooit een verouderde lokale kluis over een nieuwere cloudversie. Test herstel van de oude back-up in de afzonderlijke demo en controleer daarna de eerste cloudmigratie.
+De `.env`, bestaande Firebase-project-ID en eigenaar-UID blijven behouden. Open de bestaande hosting-URL en installeer de PWA-update als die wordt aangeboden. Open alle apparaten opnieuw met beta.12 voordat je wijzigingen aanbrengt. Schema 1–8 worden bij lezen in het geheugen naar schema 9 gemigreerd; pas bij opslaan wordt schema 9 geschreven. Oudere clients kunnen schema 9 niet lezen. Forceer nooit een verouderde lokale kluis over een nieuwere cloudversie. Test herstel van de oude back-up in de afzonderlijke demo en controleer daarna de eerste cloudmigratie.
 
 ## 1. Direct proberen zonder Firebase of npm-installatie
 

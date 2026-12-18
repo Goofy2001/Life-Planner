@@ -21,6 +21,7 @@ function entryForm(p,x){
  ${input(periodic?'Datum binnen de periode':'Datum','date',dateBE(x.date),'required pattern="[0-9]{2}-[0-9]{2}-[0-9]{4}" placeholder="dd-mm-jjjj"')}
  ${periodic?questions.map(([label,name])=>area(label,name,x[name],4000,3)).join(''):grat?x.gratitude.map((g,i)=>area('Waar ben ik dankbaar voor? '+(i+1),'gratitude'+i,g,1000,3)).join(''):area('Mijn dagboek','body',x.body,20000,12)}
  ${periodic&&x.body?'<details class="ux-disclosure"><summary>Eerder geschreven vrije tekst</summary>'+area('Vrije tekst','body',x.body,20000,4)+'</details>':''}
+ ${periodic?`<input type="hidden" name="linkGoals" value="1"><details class="goal-picker"><summary>Doelen koppelen (${x.goalIds?.length??0})</summary><fieldset>${p.mandala.domains.flatMap(d=>d.goals).filter(g=>g.title||x.goalIds?.includes(g.id)).map(g=>`<label class="check-label"><input type="checkbox" name="goalIds" value="${g.id}" ${x.goalIds?.includes(g.id)?'checked':''}> ${esc(g.title||g.id)}</label>`).join('')||'Vul eerst doelen in de Mandala in.'}</fieldset></details>`:''}
  <div class="actions"><button class="primary" type="submit">Opslaan</button>${btn('reflect-back','Annuleren')}</div>
  </form></article>`;
 }
@@ -57,5 +58,5 @@ export function reflectionValues(p,form,old,type,date){
   }
   return [...byId.values()];
  };
- return {...base,date,title:textValue('title'),body:textValue('body'),...Object.fromEntries(['wins','challenges','lessons','nextSteps'].map(k=>[k,textValue(k)])),gratitude:base.gratitude.map((g,i)=>form.has('gratitude'+i)?read('gratitude'+i):g),mood:form.has('mood')?readScore('mood'):base.mood,energy:form.has('energy')?readScore('energy'):base.energy,tags:form.has('tags')?[...new Set(read('tags').split(',').map(x=>x.trim()).filter(Boolean))]:base.tags,status:form.has('status')?read('status'):'completed',domains:collect('domain',p.mandala.domains.map((d,i)=>({id:d.id,label:d.title||'Domein '+(i+1)})),base.domains),principles:collect('principle',p.development.principles.map(a=>({id:a.id,label:a.statement})),base.principles)};
+ return {...base,...(form.has('linkGoals')?{goalIds:form.getAll('goalIds')}:{}),date,title:textValue('title'),body:textValue('body'),...Object.fromEntries(['wins','challenges','lessons','nextSteps'].map(k=>[k,textValue(k)])),gratitude:base.gratitude.map((g,i)=>form.has('gratitude'+i)?read('gratitude'+i):g),mood:form.has('mood')?readScore('mood'):base.mood,energy:form.has('energy')?readScore('energy'):base.energy,tags:form.has('tags')?[...new Set(read('tags').split(',').map(x=>x.trim()).filter(Boolean))]:base.tags,status:form.has('status')?read('status'):'completed',domains:collect('domain',p.mandala.domains.map((d,i)=>({id:d.id,label:d.title||'Domein '+(i+1)})),base.domains),principles:collect('principle',p.development.principles.map(a=>({id:a.id,label:a.statement})),base.principles)};
 }
