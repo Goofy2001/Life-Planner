@@ -9,3 +9,11 @@ export const domainCount=d=>d.goals.filter(g=>g.title.trim()).length;
 export const mandalaCounts=m=>({domains:m.domains.filter(d=>d.title.trim()).length,goals:m.domains.reduce((n,d)=>n+domainCount(d),0)});
 // Nine blocks, each nine cells. The middle block repeats the domain titles.
 export function mandalaBlocks(m,vision){return Array.from({length:9},(_,block)=>Array.from({length:9},(_,cell)=>{const di=POSITIONS.indexOf(block),gi=POSITIONS.indexOf(cell);if(block===4){if(cell===4)return {kind:'vision',id:'vision',title:vision};const d=m.domains[gi];return {kind:'domain',id:d.id,title:d.title,di:gi};}const d=m.domains[di];if(cell===4)return {kind:'domain',id:d.id,title:d.title,di};const g=d.goals[gi];return {kind:'goal',id:g.id,title:g.title,di,gi};}));}
+
+// Derive visual accents from stable Mandala IDs, never from mutable titles.
+export function domainIndices(ids=[]){return [...new Set(ids.map(id=>/^d([1-8])(?:g[1-8])?$/.exec(String(id))?.[1]).filter(Boolean).map(n=>Number(n)-1))].sort((a,b)=>a-b);}
+export function domainAccent(ids=[]){
+ const indices=domainIndices(ids);if(!indices.length)return '';
+ const stops=indices.flatMap((i,n)=>[DOMAIN_COLORS[i]+' '+(n*100/indices.length)+'%',DOMAIN_COLORS[i]+' '+((n+1)*100/indices.length)+'%']);
+ return 'data-domain-accent="'+indices.map(i=>'d'+(i+1)).join(' ')+'" style="--domain-accent:linear-gradient(to bottom,'+stops.join(',')+')"';
+}
