@@ -1,6 +1,13 @@
-# Life Tracker — fase 9 beta.2 (1.8.0-beta.2)
+# Life Tracker — fase 9 beta.3 (1.8.0-beta.3)
 
 Persoonlijke, Nederlandstalige PWA, onafhankelijk van Work Tracker. Fase 1: profiel, versleuteling, offline/cloud, back-up en update. Fase 2: interactieve Mandala Chart. Fase 3: doelenbeheer en persoonlijke principes. Fase 4: Habit Tracker en actiebeheer. Fase 5: Mijlpalen en Bucket List. Fase 6: Reflecties, dagboek en grotere versleutelde opslag. Fase 7: 90-dagencycli en geïntegreerd dashboard. Fase 8: Life Journey, levenshoofdstukken en jaaroverzichten. De applicatie behoudt dezelfde Firebase-configuratie, opslaglocatie en eigenaarbeperking.
+
+## Nieuw in beta.3 — grote lijsten
+
+- Vandaag toont maximaal vijf open gewoontes. Een check-in verplaatst de gewoonte naar **Gedaan**, waar je ze weer kunt openen.
+- In **Gewoontes → Dag** staan vaste taken en gedeeltelijke registraties bovenaan. Week- en maanddoelen, vrijblijvende gewoontes, behaalde periodedoelen en eerdere registraties krijgen eigen uitklapbare groepen.
+- Filter in Dag, Week en Beheer op levensdomein of zoek op gewoonte, doelnummer of doelnaam. Een gewoonte met meerdere domeinen verschijnt bij elk passend filter en slechts één keer in het totaaloverzicht.
+- Het gegevensmodel en de synchronisatie blijven ongewijzigd.
 
 ## Nieuw in beta.2 — compact en snel
 
