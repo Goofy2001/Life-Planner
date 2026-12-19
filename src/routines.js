@@ -141,34 +141,13 @@ export function analytics(p,ui,today){
  <p>Gemiddeld ${Math.round(habits.reduce((n,x)=>n+Object.entries(x.logs).reduce((sum,[d,c])=>sum+(d>=recent[0].day&&d<=today?(c.sessions??[c]).filter(v=>v.state==='done').length:0),0)*opt(x).minutes,0)/90)} min per dag geschat over alle gewoontes.</p></article>`;
 }
 
-export function launchpad(p,ui,today){
- const active=todayList(p,today),todo=active.filter(h=>!ui.light||opt(h).level==='essential');
- const fixed=todo.filter(h=>!PERIODS[scheduleAt(h,today).frequency]);
- const warnings=todo.filter(h=>PERIODS[scheduleAt(h,today).frequency]&&pace(h,today,today)!=='Op schema');
- const planned=[...fixed,...warnings];
- const minutes=planned.reduce((t,h)=>t+opt(h).minutes,0),budget=p.execution.available;
- const cycle=p.cycles.items.find(x=>x.status==='active');
- const present=new Set(todo.map(h=>h.options?.routine));
- const groups=routines(p).filter(v=>present.has(v));
- const done=p.execution.habits.filter(h=>(!ui.light||opt(h).level==='essential')&&habitDay(h,today,today).status==='done'&&!PERIODS[scheduleAt(h,today).frequency]).length;
- return `<section class="launch">
- <div class="rt-line"><strong>${PARTS[nowPart()]} · ${fixed.length} dagtaken open</strong>
- ${button('rt-focus','Start focus','primary')}</div>
- <progress aria-label="Dagvoortgang" value="${done}" max="${done+fixed.length||1}"></progress>
- <div class="rt-line"><small>${minutes} min gepland${budget!=null?' · '+budget+' min vrij':''}${minutes>budget?' · '+(minutes-budget)+' min te veel':''}${planned.some(h=>!opt(h).minutes)?' · deels zonder tijd':''}</small>
- ${button('rt-budget','Tijd instellen','quiet')}</div>
- <div class="rt-line">${button('rt-light',ui.light?'Drukke dag aan · toon alles':'Drukke dag',ui.light?'primary':'secondary')}
- ${groups.length?`<select aria-label="Start routine" id="start-routine"><option value="">Start routine…</option>${groups.map(g=>`<option value="${esc(g)}">${esc(g)}</option>`).join('')}</select>`:''}</div>
- ${ui.light?'<small>Alleen essentiële gewoontes. Je planning blijft intact.</small>':''}
- ${warnings.length?`<details class="rt-attention" ${warnings.length<=3?'open':''}><summary>${warnings.length} periodedoelen vragen aandacht</summary>${warnings.map(h=>button('exec-logday-'+today+'-'+h.id,h.title+' · '+pace(h,today,today),'quiet')).join('')}</details>`:''}
- ${cycle?`<div class="cycle-mini">${button('nav-cycles',cycle.title,'quiet')}<small>${dateBE(cycle.start)} – ${dateBE(addDays(cycle.start,89))}</small><progress max="90" value="${Math.max(0,Math.min(90,1+(Date.parse(today)-Date.parse(cycle.start))/86400000))}"></progress></div>`:''}
- </section>`;
-}
 export function queue(p,ui,group=''){
  const today=localDate();
  const habits=todayList(p,today,ui.light).filter(h=>!group||opt(h).routine===group);
  const actions=group?[]:filterActions(p,{group:'today'},today);
- return {group,day:today,ids:[...habits,...actions].map(h=>h.id),index:0};
+ const period=h=>!!PERIODS[scheduleAt(h,today)?.frequency];
+ const steps=group?habits:[...actions,...habits.filter(h=>!period(h)),...habits.filter(period)];
+ return {group,day:today,ids:steps.map(h=>h.id),index:0};
 }
 export function focusView(p,f){
  const id=f.ids[f.index],h=p.execution.habits.find(x=>x.id===id),a=p.execution.actions.find(x=>x.id===id);
@@ -236,15 +215,4 @@ export function manageGroups(p,ui,items,links){
   groups.get(k).push(item);
  }
  return [...groups];
-}
-
-
-export function evening(p,today){
- const tomorrow=addDays(today,1);
- const actions=filterActions(p,{group:'all'},today).filter(a=>!['completed','archived'].includes(a.status)&&(a.plannedDate===tomorrow||a.deadline===tomorrow));
- const habits=p.execution.habits.filter(h=>habitRelevant(h,tomorrow)&&!PERIODS[scheduleAt(h,tomorrow).frequency]&&scheduleAt(h,tomorrow).frequency!=='optional');
- return `<details class="panel dashboard-details"><summary>Dag afsluiten · morgen ${habits.length} gewoontes en ${actions.length} acties</summary>
- <p>${habits.reduce((n,h)=>n+opt(h).minutes,0)} min aan ingeplande gewoontes met tijdsduur</p>
- ${actions.map(a=>button('exec-goto-action-'+a.id,a.title,'quiet')).join('')}
- <div class="rt-line">${button('quick-reflection','Reflecteer op vandaag','primary')}${button('exec-action-new','Actie plannen')}</div></details>`;
 }

@@ -1,3 +1,6 @@
+import {goalSteps,taskDate} from './planner.js';
+import {localDate} from './execution.js';
+import {renderGoalExecution} from './execution-view.js';
 import {domainAccent} from './mandala.js';
 import {STATUSES,PRIORITIES,goalDetails,findGoal,allGoals,filterGoals,filterPrinciples,dailyPrinciple} from './goals.js';
 import {dateBE} from './model.js';
@@ -8,7 +11,7 @@ const opts=(entries,v)=>entries.map(([k,t])=>`<option value="${esc(k)}" ${k===v?
 const select=(label,name,entries,v)=>`<label>${label}<select name="${name}">${opts(entries,v)}</select></label>`;
 const input=(label,name,value,extra='')=>`<label>${label}<input name="${name}" value="${esc(value)}" ${extra}></label>`;
 const area=(label,name,value,max)=>`<label>${label}<textarea name="${name}" maxlength="${max}" rows="3">${esc(value)}</textarea></label>`;
-const header=(title,sub)=>`<div class="page-title"><span class="eyebrow">PERSOONLIJKE ONTWIKKELING</span><h1>${title}</h1><p>${sub}</p></div>`;
+const header=title=>`<div class="page-title"><h1>${esc(title)}</h1></div>`;
 const status=g=>`<span class="goal-status status-${g.status}">${STATUSES[g.status]}</span>`;
 const named=p=>allGoals(p).filter(g=>g.title.trim());
 const goalOptions=p=>named(p).map(g=>[g.id,`${g.number} · ${g.title}${g.status==='archived'?' (archief)':''}`]);
@@ -17,7 +20,82 @@ const goalHistory=x=>`<dl><dt>Titel</dt><dd>${esc(x.title)}</dd><dt>Beschrijving
 const principleHistory=(p,x)=>`<p>${esc(x.statement)}</p><dl><dt>Gekoppeld doel</dt><dd>${esc(findGoal(p.mandala,x.goalId).goal.title||x.goalId)}</dd><dt>Favoriet</dt><dd>${x.favorite?'Ja':'Nee'}</dd><dt>Archief</dt><dd>${x.archived?'Ja':'Nee'}</dd></dl>`;
 function principleCard(p,x){const {goal}=findGoal(p.mandala,x.goalId);return `<article class="compact-row principle-row" ${domainAccent([x.goalId])}><div class="row-text"><strong>${esc(x.statement)}</strong><small>${esc(goal.title)} · ${x.archived?'Archief':x.favorite?'★ Favoriet':'Principe'}</small></div><details class="row-menu"><summary aria-label="Meer opties">⋯</summary><div class="row-menu-items">${btn('principle-open-'+x.id,'Bekijken / bewerken','quiet')}${btn('principle-favorite-'+x.id,x.favorite?'Favoriet verwijderen':'Favoriet maken','quiet')}${btn('principle-archive-'+x.id,x.archived?'Heropenen':'Archiveren','quiet')}</div></details></article>`;}
 export function renderDaily(p){const x=dailyPrinciple(p);return `<article class="panel daily-principle" ${domainAccent(x?[x.goalId]:[])}><span class="eyebrow">PRINCIPE VAN DE DAG</span>${x?`<p>${esc(x.statement)}</p><small>${esc(findGoal(p.mandala,x.goalId).goal.title)}</small>`:'<p>Voeg persoonlijke principes toe om dagelijks een herinnering aan je waarden te zien.</p>'}<div class="actions">${btn('nav-principles','Mijn principes')}</div></article>`;}
-export function renderGoals(p,id,f={}){const h=header('Doelen','Maak je Mandala concreet: bepaal je richting, prioriteiten en voortgang.');if(id){const {domain,goal}=findGoal(p.mandala,id);const g=goalDetails(p,id);const principles=p.development.principles.filter(x=>x.goalId===id&&!x.archived);return h+`<article class="panel development-editor">${btn('goals-back','← Naar doelen','quiet')}<span class="eyebrow">${esc(domain.title||domain.id.toUpperCase())} · ${id[1]}.${id[3]}</span><h2>${esc(goal.title||'Nieuw doel')}</h2>${goal.title?status(g):''}<form id="goal-form" data-id="${id}">${input('Naam','title',goal.title,'maxlength="100" required')}${area('Beschrijving','description',goal.description,400)}<div class="form-grid">${select('Status','status',Object.entries(STATUSES),g.status)}${select('Prioriteit','priority',Object.entries(PRIORITIES),g.priority)}${input('Doeldatum (dd-mm-jjjj)','targetDate',g.targetDate?dateBE(g.targetDate):'','placeholder="dd-mm-jjjj" maxlength="10" inputmode="numeric"')}</div>${area('Huidige situatie','situation',g.situation,1000)}${area('Motivatie','motivation',g.motivation,1000)}${area('Notities','notes',g.notes,2000)}<div class="actions"><button class="primary">Doel opslaan</button>${btn('development-cancel','Annuleren')}${goal.title?btn('goal-mandala-'+id,'Bekijk in Mandala'):''}${goal.title?btn('goal-status-'+id,g.status==='archived'?'Heropenen':'Archiveren'):''}</div></form></article>${goal.title?`<div class="section-title"><h2>Persoonlijke principes</h2>${btn('principle-new-'+id,'+ Principe','primary')}</div>${principles.length?principles.map(x=>principleCard(p,x)).join(''):'<article class="panel"><p>Nog geen principes voor dit doel.</p></article>'}${history(g.history,goalHistory)}`:''}`;}
- const rows=filterGoals(p,f);const all=named(p);return h+`<div class="mandala-summary"><article><small>ACTIEF</small><strong>${all.filter(g=>g.status==='active').length}</strong></article><article><small>VOLTOOID</small><strong>${all.filter(g=>g.status==='completed').length}</strong></article><article><small>GEARCHIVEERD</small><strong>${all.filter(g=>g.status==='archived').length}</strong></article></div><article class="panel filter-panel"><form id="goal-filter"><div class="form-grid">${input('Zoeken','q',f.q||'','placeholder="Titel, motivatie, notities…"')}${select('Domein','domain',[['','Alle domeinen'],...p.mandala.domains.map((d,i)=>[d.id,d.title||`Domein ${i+1}`])],f.domain||'')}${select('Status','status',[['','Niet gearchiveerd'],['all','Alle ingevulde doelen'],...Object.entries(STATUSES),['empty','Lege Mandala-plaatsen']],f.status||'')}${select('Prioriteit','priority',[['','Alle prioriteiten'],...Object.entries(PRIORITIES)],f.priority||'')}</div><div class="actions"><button class="primary">Filter toepassen</button>${btn('goals-reset','Filters wissen')}${btn('goals-empty','+ Doel toevoegen')}</div></form></article><div class="section-title"><h2>${f.status==='empty'?'Beschikbare plaatsen':'Mijn doelen'}</h2><span>${rows.length} resultaten</span></div><div class="compact-list">${p.mandala.domains.map((d,i)=>{const items=rows.filter(g=>g.domainId===d.id);return items.length?`<details class="compact-group" ${domainAccent([d.id])} open><summary>${esc(d.title||`Domein ${i+1}`)} <span>${items.length}</span></summary>${items.map(g=>`<button type="button" class="compact-row goal-row" ${domainAccent([g.id])} data-action="goal-open-${g.id}"><span class="goal-number" style="--domain:${DOMAIN_COLORS[g.di]}">${esc(g.number)}</span><span class="row-text"><strong>${esc(g.title||'Nieuw doel toevoegen')}</strong>${g.title?`<small>${PRIORITIES[g.priority]} · ${p.development.principles.filter(x=>x.goalId===g.id&&!x.archived).length} principes${g.targetDate?' · '+dateBE(g.targetDate):''}</small>`:''}</span>${g.title?status(g):''}<span aria-hidden="true">›</span></button>`).join('')}</details>`:'';}).join('')}</div>${rows.length?'':'<article class="panel"><p>Geen doelen gevonden. Vul de Mandala in of voeg een doel toe.</p></article>'}`;}
-export function renderPrinciples(p,id,f={},returnGoal=null){const h=header('Principes','Richtlijnen om naar te leven, geen taken of prestatie-indicatoren.');if(id){const old=id==='new'?null:p.development.principles.find(x=>x.id===id);if(id!=='new'&&!old)return h+'<p>Principe niet gevonden.</p>';const options=goalOptions(p);if(!options.length)return h+`<article class="panel"><p>Voeg eerst een doel toe.</p>${btn('nav-goals','Naar doelen')}</article>`;const x=old||{goalId:returnGoal||'',statement:'',favorite:false,archived:false};return h+`<article class="panel development-editor">${btn('principles-back','← Terug','quiet')}<h2>${old?'Principe bewerken':'Nieuw principe'}</h2><form id="principle-form" data-id="${id}">${select('Gekoppeld doel','goalId',[['','Kies een subdoel'],...options],x.goalId)}${area('Mijn persoonlijke principe','statement',x.statement,500)}${select('Favoriet','favorite',[['no','Nee'],['yes','Ja']],x.favorite?'yes':'no')}${select('Status','archived',[['no','Actueel'],['yes','Gearchiveerd']],x.archived?'yes':'no')}<div class="actions"><button class="primary">Principe opslaan</button>${btn('development-cancel','Annuleren')}${old?btn('principle-archive-'+id,x.archived?'Heropenen':'Archiveren'):''}</div></form></article>${old?history(old.history,v=>principleHistory(p,v)):''}`;}
+export function renderGoals(p,id,f={},today=localDate()){
+ if(!id)return goalList(p,f,today);
+ const {domain,goal}=findGoal(p.mandala,id);
+ const g=goalDetails(p,id);
+ const principles=p.development.principles.filter(x=>x.goalId===id&&!x.archived);
+ return `<article class="goal-detail">
+  ${btn('goals-back','← Doelen','quiet')}
+  <p class="muted">${esc(domain.title||'Domein '+id[1])} · ${id[1]}.${id[3]}</p>
+  <div class="title-line"><h1>${esc(goal.title||'Nieuw doel')}</h1>${goal.title?status(g):''}</div>
+  ${goal.description?`<p>${esc(goal.description)}</p>`:''}
+  ${g.targetDate?`<small>Doeldatum ${dateBE(g.targetDate)}</small>`:''}
+  <details class="ux-disclosure" ${goal.title?'':'open'}><summary>${goal.title?'Doel bewerken':'Doel invullen'}</summary>
+  <form id="goal-form" data-id="${id}">${input('Naam','title',goal.title,'maxlength="100" required')}${area('Beschrijving','description',goal.description,400)}<div class="form-grid">${select('Status','status',Object.entries(STATUSES),goal.title?g.status:'active')}${select('Prioriteit','priority',Object.entries(PRIORITIES),g.priority)}${input('Doeldatum (dd-mm-jjjj)','targetDate',g.targetDate?dateBE(g.targetDate):'','placeholder="dd-mm-jjjj" maxlength="10" inputmode="numeric"')}</div>${area('Huidige situatie','situation',g.situation,1000)}${area('Motivatie','motivation',g.motivation,1000)}${area('Notities','notes',g.notes,2000)}<div class="actions"><button class="primary">Doel opslaan</button>${btn('development-cancel','Annuleren')}${goal.title?btn('goal-mandala-'+id,'Bekijk in Mandala'):''}${goal.title?btn('goal-status-'+id,g.status==='archived'?'Heropenen':'Archiveren'):''}</div></form></details>
+ </article>
+ ${goal.title?`${renderGoalExecution(p,id)}
+  <details class="day-fold" data-ux-key="principles-${id}" ${principles.length?'open':''}>
+   <summary>Principes (${principles.length})</summary>
+   ${principles.map(x=>principleCard(p,x)).join('')}${btn('principle-new-'+id,'+ Principe','quiet')}
+  </details>
+  ${g.history.length?`<details class="day-fold"><summary>Vorige versies (${g.history.length})</summary>${history(g.history,goalHistory)}</details>`:''}`:''}`;
+}
+function goalList(p,f,today){
+ if(f.status==='empty'){
+  const slots=filterGoals(p,{status:'empty'});
+  return `${btn('goals-reset','← Doelen','quiet')}${header('Nieuw doel')}
+  ${slots.length?'<h2>Kies een domein</h2>':'<p>Alle 64 plaatsen zijn in gebruik.</p>'}
+  <div class="compact-list">${p.mandala.domains.map((d,i)=>{
+   const available=slots.filter(g=>g.domainId===d.id);
+   if(!available.length)return '';
+   return `<button type="button" class="compact-row" ${domainAccent([d.id])} data-action="goal-open-${available[0].id}">
+    ${esc(d.title||'Domein '+(i+1))}<small>${available.length} vrij</small><span aria-hidden="true">›</span></button>`;
+  }).join('')}</div>${btn('nav-mandala','Kies een specifieke plaats in de Mandala','quiet')}`;
+ }
+ const links=new Map(goalSteps(p,today).map(x=>[x.g.id,x]));
+ const active=[...links.values()].filter(x=>x.g.status==='active');
+ const without=active.filter(x=>x.missing);
+ const rows=filterGoals(p,f).filter(g=>!f.gap||links.get(g.id)?.missing);
+ const tab=(v,t,n,on)=>`<button type="button" class="range-tab" aria-pressed="${on}" data-action="goals-${v}">${t}${n==null?'':' ('+n+')'}</button>`;
+ const render=g=>{
+  const {next,routines,missing}=links.get(g.id);
+  const closed=['completed','archived'].includes(g.status);
+  const link=next?next.title+(taskDate(next)?' · '+dateBE(taskDate(next)):' · nog te plannen')
+   :routines.length?routines[0].title+(routines.length>1?' + '+(routines.length-1):''):'Geen actie of actieve gewoonte';
+  return `<div class="plan-row goal-step" ${domainAccent([g.id])}>
+   <span class="goal-index" style="color:${DOMAIN_COLORS[g.di]}">${esc(g.number)}</span>
+   <button type="button" class="plan-name" data-action="goal-open-${g.id}">${esc(g.title)}
+    <small>${esc([STATUSES[g.status],g.priority==='high'?'Hoge prioriteit':'',g.targetDate?'Doeldatum '+dateBE(g.targetDate):''].filter(Boolean).join(' · '))}</small>
+    ${closed||f.gap?'':`<span class="goal-hint">${esc(link)}</span>`}</button>
+   ${closed?'':missing?btn('plan-goal-'+g.id,'+ Actie','text-link'):next&&!taskDate(next)?btn('plan-move-'+today+'-'+next.id,'Vandaag','text-link'):''}
+  </div>`;
+ };
+ return `<div class="page-title title-line"><h1>Doelen</h1>${btn('goals-empty','+ Doel','primary')}</div>
+  <div class="switch-range goal-tabs">
+   ${tab('reset','Overzicht',null,!f.status&&!f.gap)}
+   ${tab('active','Actief',active.length,f.status==='active'&&!f.gap)}
+   ${tab('gap','Zonder stap',without.length,!!f.gap)}
+  </div>
+  ${f.gap?'<p class="gap-note">Actieve doelen zonder open actie of actieve gewoonte.</p>':''}
+  <form id="goal-filter">
+   <div class="form-grid">${input('Zoeken','q',f.q||'','placeholder="Titel, motivatie, notities…"')}
+    ${select('Domein','domain',[['','Alle domeinen'],...p.mandala.domains.map((d,i)=>[d.id,d.title||`Domein ${i+1}`])],f.domain||'')}
+    ${select('Status','status',[['','Niet gearchiveerd'],['all','Alle ingevulde doelen'],...Object.entries(STATUSES)],f.status||'')}
+    ${select('Prioriteit','priority',[['','Alle prioriteiten'],...Object.entries(PRIORITIES)],f.priority||'')}</div>
+   <div class="actions"><button class="primary">Filter toepassen</button>${btn('goals-reset','Filters wissen')}</div>
+  </form>
+  <div class="compact-list goal-groups">${p.mandala.domains.map((d,i)=>{
+   const items=rows.filter(g=>g.domainId===d.id);
+   if(!items.length)return '';
+   const n=items.filter(g=>g.status==='active').length;
+   items.sort((a,b)=>Number(b.status==='active')-Number(a.status==='active')||Number(b.priority==='high')-Number(a.priority==='high'));
+   return `<details class="compact-group" data-ux-key="goals-${d.id}-${esc(JSON.stringify(f))}" ${domainAccent([d.id])}
+    ${rows.length<14||f.status||f.q||f.priority||f.domain?'open':''}>
+    <summary>${esc(d.title||`Domein ${i+1}`)} <span>${n&&!f.status?n+' actief · ':''}${items.length}</span></summary>
+    ${items.map(render).join('')}</details>`;
+  }).join('')}</div>
+  ${rows.length?'':`<p class="day-empty">${f.gap?'Geen actieve doelen zonder volgende stap.':links.size?'Geen doelen met deze filters.':'Kies + Doel om je eerste doel toe te voegen.'}</p>`}`;
+}
+export function renderPrinciples(p,id,f={},returnGoal=null){const h=header('Principes');if(id){const old=id==='new'?null:p.development.principles.find(x=>x.id===id);if(id!=='new'&&!old)return h+'<p>Principe niet gevonden.</p>';const options=goalOptions(p);if(!options.length)return h+`<article class="panel"><p>Voeg eerst een doel toe.</p>${btn('nav-goals','Naar doelen')}</article>`;const x=old||{goalId:returnGoal||'',statement:'',favorite:false,archived:false};return h+`<article class="panel development-editor">${btn('principles-back','← Terug','quiet')}<h2>${old?'Principe bewerken':'Nieuw principe'}</h2><form id="principle-form" data-id="${id}">${select('Gekoppeld doel','goalId',[['','Kies een subdoel'],...options],x.goalId)}${area('Mijn persoonlijke principe','statement',x.statement,500)}${select('Favoriet','favorite',[['no','Nee'],['yes','Ja']],x.favorite?'yes':'no')}${select('Status','archived',[['no','Actueel'],['yes','Gearchiveerd']],x.archived?'yes':'no')}<div class="actions"><button class="primary">Principe opslaan</button>${btn('development-cancel','Annuleren')}${old?btn('principle-archive-'+id,x.archived?'Heropenen':'Archiveren'):''}</div></form></article>${old?history(old.history,v=>principleHistory(p,v)):''}`;}
  const rows=filterPrinciples(p,f);return h+renderDaily(p)+`<article class="panel"><form id="principle-filter"><div class="form-grid">${input('Zoeken','q',f.q||'','placeholder="Principe of doel…"')}${select('Doel','goalId',[['','Alle doelen'],...goalOptions(p)],f.goalId||'')}${select('Status','state',[['','Actueel'],['archived','Archief'],['all','Alle']],f.state||'')}${select('Favorieten','favorite',[['no','Alle'],['yes','Alleen favorieten']],f.favorite?'yes':'no')}</div><div class="actions"><button class="primary">Filter toepassen</button>${btn('principles-reset','Filters wissen')}${btn('principle-new','+ Principe')}</div></form></article><div class="section-title"><h2>Mijn principes</h2><span>${rows.length} resultaten</span></div><div class="compact-list">${rows.map(x=>principleCard(p,x)).join('')||'<p class="compact-empty">Geen principes gevonden.</p>'}</div>`;}

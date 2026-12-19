@@ -1,0 +1,345 @@
+/* Life Tracker · shared workspace */
+:root {
+ --purple:#593eaa; --purple-dark:#452a91; --tint:#eee9fc;
+ --ink:#24242c; --muted:#666673; --line:#e6e5ea; --paper:#f8f8fa;
+ --okay:#176853; --late:#a03e2d;
+ background:#fff; color:var(--ink); font-size:16px;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;
+ -webkit-font-smoothing:antialiased;
+}
+body {background:white}
+h1,.page-title h1,.gate-card h1 {
+ font-size:clamp(1.63rem,2.4vw,2.12rem); font-weight:690; letter-spacing:-.043em; line-height:1.16;
+}
+h2,.panel h2,.section-title h2 {font-size:1.08rem; line-height:1.35; letter-spacing:-.024em; font-weight:675}
+h3 {font-size:1rem}
+p:empty,small:empty {display:none}
+button,input,textarea,select,.primary,.secondary,.quiet,dialog {border-radius:8px; box-shadow:none}
+button {font-weight:550; color:var(--ink); -webkit-tap-highlight-color:transparent}
+button:hover:not(:disabled) {filter:none}
+button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible {
+ outline:3px solid #9682de; outline-offset:2px;
+}
+input:not([type=checkbox],[type=radio]),select,textarea {background-color:white; border-color:#d6d5dc; font-weight:400; color:var(--ink); font-family:inherit}
+input::placeholder,textarea::placeholder {color:#767683}
+label {font-weight:560}
+input[type=checkbox],input[type=radio],progress {accent-color:var(--purple)}
+.primary,.secondary,.quiet {font-size:.875rem; padding:9px 15px; min-height:40px; font-weight:600}
+.primary {background:var(--purple); color:white}
+.secondary {color:var(--ink); border:1px solid #dad9df; background:white}
+.quiet,.text-link {border:none; background:transparent; color:var(--purple-dark)}
+.primary:hover:not(:disabled) {background:var(--purple-dark)}
+.secondary:hover:not(:disabled),.quiet:hover:not(:disabled) {background:var(--paper)}
+.text-link {padding:4px 0; min-height:38px; font-size:.84rem; font-weight:570; line-height:1.3}
+.text-link:hover {text-decoration:underline; text-underline-offset:3px}
+.gate {max-width:480px; justify-content:center; padding:30px 22px}
+.gate-card {border:0; border-radius:0; box-shadow:none; padding:10px; gap:16px}
+.gate-card .brand {margin-bottom:26px}
+.gate-card h1 {margin-bottom:8px}
+.gate-card .primary,.gate-card .secondary {min-height:48px}
+.brand {gap:10px; color:var(--ink)}
+.logo,.mobile-brand .logo {width:33px; height:33px; border-radius:9px; background:var(--purple); box-shadow:none}
+.logo svg {width:24px; height:24px}
+.shell {grid-template-columns:224px minmax(0,1fr)}
+.shell>aside {padding:21px 12px 12px; background:var(--paper); border-right:1px solid var(--line); gap:23px}
+.shell>aside>.brand {margin-left:12px}
+.desktop-nav {padding:0 2px 6px}
+.nav-group .nav-label {font-size:.73rem; text-transform:none; letter-spacing:.01em; font-weight:550; color:var(--muted); margin:0 11px 5px}
+.nav-group+.nav-group {margin-top:19px}
+.nav-group .nav {min-height:37px; padding:7px 11px; font-size:.89rem; font-weight:490; margin:0; gap:12px; color:#42414e}
+.nav-group .nav svg {width:18px; height:18px}
+.nav-group .nav:hover {background:#eeedf1}
+.nav-group .nav.active,.nav-group .nav.active:hover {background:var(--tint); color:var(--purple-dark); font-weight:640}
+.workspace>header {height:59px; background:white; padding:0 clamp(20px,3vw,54px); gap:10px; border-color:var(--line)}
+.find-desk {background:transparent; color:var(--muted); display:flex; align-items:center; gap:9px; margin-right:auto; font-size:.86rem; padding:0 6px 0 0; font-weight:480}
+.find-desk kbd {font:inherit; font-size:.72rem; color:var(--muted); padding:2px 5px; border:1px solid var(--line); border-radius:4px}
+.find-desk svg,.workspace>header .icon-btn svg {width:18px;height:18px}
+.workspace>header .icon-btn {border:none; background:transparent; color:var(--ink)}
+.find-desk:hover,.workspace>header .icon-btn:hover {color:var(--purple)}
+.status-pill {font-size:.775rem; border:none; background:transparent; color:var(--muted); max-width:42%; padding:0 4px; border-radius:0; line-height:1.25}
+.status-pill .dot {width:7px; height:7px; box-shadow:none; flex:none}
+.content {max-width:1180px; padding:36px clamp(24px,4vw,64px) 90px}
+.content:focus {outline:0}
+.page-title {margin:0 0 22px}
+.page-title p,.muted {color:var(--muted); font-size:.88rem}
+.panel,.module-group,.development-editor,.ux-record-list,.compact-list {border:0; box-shadow:none; border-radius:0; padding:0; background:transparent}
+.panel {margin:0 0 22px}
+.panel+.panel,.module-group+.module-group {padding-top:18px; border-top:1px solid var(--line)}
+.development-editor,.writing-editor,.mandala-editor,.goal-detail,.linked-steps,.content>#profile-form {max-width:740px}
+.eyebrow {color:var(--muted); font-size:.71rem; letter-spacing:.05em}
+.title-line,.day-heading,.section-line {display:flex; align-items:center; justify-content:space-between; gap:14px}
+.title-line h1,.day-heading h1,.section-line h2 {margin:0}
+.title-line>.primary,.day-heading>button {flex:none}
+.notice,.notice.update {border:0; padding:12px 14px; border-radius:7px; background:var(--tint); color:var(--purple-dark); font-size:.87rem}
+.busy-indicator {background:var(--ink); border-radius:6px; box-shadow:none; font-size:.8rem}
+dialog.rt-editor,dialog.plan-dialog {width:min(440px,calc(100vw - 32px)); padding:24px; border:1px solid var(--line); border-radius:14px; color:var(--ink); overflow-wrap:anywhere; box-shadow:0 13px 60px #17112529}
+dialog::backdrop {background:#211c355c}
+.plan-dialog p {font-size:.95rem; color:var(--muted)}
+/* One week. A full-size target for each date and for each completion control. */
+.day-heading {margin-bottom:22px}
+.day-heading p {margin-top:4px; font-size:.91rem; color:var(--muted)}
+.day-heading p::first-letter {text-transform:uppercase}
+.day-heading .primary {display:flex; align-items:center; gap:8px}
+.day-heading .primary svg {width:16px; height:16px}
+.date-strip {display:grid; grid-template-columns:36px repeat(7,minmax(0,1fr)) 36px; gap:6px; align-items:center; border-block:1px solid var(--line); padding:10px 0; margin-bottom:28px}
+.date-strip button {background:none; color:var(--muted); min-width:0; padding:0; font-variant-numeric:tabular-nums}
+.date-strip .change-week {font-size:1.62rem; font-weight:400; min-height:58px}
+.date-strip .day-cell {display:flex; align-items:center; justify-content:center; flex-direction:column; gap:3px; padding:7px 0; font-size:.77rem; font-weight:520}
+.day-cell b {font-weight:620; font-size:1.09rem; line-height:1.22; color:var(--ink)}
+.day-cell.is-now,.day-cell.is-now b {color:var(--purple); font-weight:730}
+.date-strip button:hover {background:var(--paper)}
+.date-strip .day-cell[aria-pressed=true] {background:var(--purple); color:white}
+.day-cell[aria-pressed=true] b {color:white}
+.day-bar,.day-bar i {display:block; background:#e2dee9; border-radius:2px; height:3px}
+.day-bar {width:min(38px,57%); margin-top:3px}
+.day-bar i {background:var(--purple)}
+.day-cell[aria-pressed=true] .day-bar {background:#ffffff4f}
+.day-cell[aria-pressed=true] .day-bar i {background:#fff}
+.day-bar.empty {visibility:hidden}
+.day-layout {display:grid; grid-template-columns:minmax(0,1.14fr) minmax(312px,1fr); align-items:start; gap:clamp(25px,3vw,45px)}
+
+.day-side {border-left:1px solid var(--line); padding-left:clamp(22px,2.6vw,43px)}
+.day-section {min-width:0; margin:0 0 32px}
+.day-side .day-section:last-child {margin:0}
+.section-line {margin-bottom:5px; min-height:39px}
+.section-line h2 {font-size:1.14rem}
+.counter {font-size:.82rem; font-weight:500; color:var(--muted); margin-left:5px; letter-spacing:0; white-space:nowrap; font-variant-numeric:tabular-nums}
+.day-empty,.compact-empty {font-size:.92rem; color:var(--muted); padding:10px 0}
+.plan-row {display:flex; align-items:center; gap:9px; min-height:52px; border-bottom:1px solid var(--line); text-align:left; position:relative}
+.plan-name,.row-title {border:0; background:none; display:block; min-width:0; flex:1; text-align:left; color:var(--ink); line-height:1.4; font-size:.94rem; font-weight:530; padding:10px 0; overflow-wrap:anywhere; white-space:normal; border-radius:3px}
+.row-title {padding:0; min-height:26px}
+.plan-name small,.row-text small,.amount small,.direction>small,.goal-hint {display:block; color:var(--muted); font-size:.79rem; line-height:1.4; margin-top:3px; font-weight:425; overflow-wrap:anywhere}
+button.plan-name:hover,.row-title:hover {color:var(--purple)}
+.plan-row.is-done .plan-name {color:var(--muted); text-decoration:line-through; text-decoration-color:#c1bdcc}
+.plan-row.is-done .plan-name small {text-decoration:none}
+.plan-row .late,.late {color:var(--late)}
+.plan-row>.text-link {flex:none}
+.amount {max-width:34%; text-align:right; color:#474153; font-size:.84rem; font-weight:590; font-variant-numeric:tabular-nums; overflow-wrap:anywhere}
+.amount small {margin-top:1px}
+.day-fold {background:transparent; padding:0; margin:3px 0; border:0}
+.day-fold>summary,.ux-disclosure>summary {color:var(--muted); font-weight:540; font-size:.85rem; padding:10px 0; cursor:pointer; min-height:40px}
+.day-fold>summary::marker,.ux-disclosure>summary::marker {font-size:.76em; color:#868091}
+.day-fold[open]>summary,.day-fold>summary:hover {color:var(--purple-dark)}
+.day-fold .plan-row:last-child {border-bottom:0}
+.line-capture {display:flex; flex-direction:row; align-items:center; gap:8px; border-bottom:1px solid #c9c6d1; margin:4px 0 7px; padding:1px 0}
+.line-capture:focus-within {border-color:var(--purple); box-shadow:0 1px var(--purple)}
+.line-capture input[name=title] {order:1; border:0; flex:1 1 0; min-width:0; min-height:46px; padding:8px 0; outline:none; background:transparent; box-shadow:none; font-size:.94rem}
+.add-line {display:grid; place-items:center; width:40px; min-height:42px; flex:none; color:var(--purple); background:none; font-size:1.5rem; font-weight:450}
+.add-line:hover {background:var(--tint)}
+.habit-options {display:flex; gap:6px 13px; align-items:center; flex-wrap:wrap; margin-bottom:6px}
+.habit-options select,.toggle-light {border:1px solid #dedde3; background:white; font-size:.79rem; padding:5px 8px; color:#464451; min-height:34px; border-radius:6px; margin:0; font-weight:520; width:auto; max-width:100%}
+.toggle-light[aria-pressed=true] {background:var(--tint); border-color:#aea1dc; color:var(--purple-dark)}
+.habit-options .text-link {font-size:.79rem; min-height:30px}
+.task-box,.calendar-mark,.plan-row .habit-check,.compact-row:not(.manage-row)>.habit-check {
+ display:inline-grid; place-items:center; flex:none; width:40px; height:44px; min-height:44px; padding:0;
+ background:none; border:0; font-size:0; color:var(--purple); border-radius:6px;
+}
+.task-box:before,.calendar-mark:before,.plan-row .habit-check:before,.compact-row:not(.manage-row)>.habit-check:before {
+ content:""; display:grid; place-items:center; width:20px; height:20px; border:1.6px solid #9896a5; box-sizing:border-box; border-radius:50%; font-size:.82rem; font-weight:700; line-height:1;
+}
+.task-box:before,.compact-row.action-row>.habit-check:before {border-radius:5px}
+.calendar-mark:before,.plan-row .habit-check.check-future:before {width:8px; height:8px; background:#dfdce8; border:none}
+.task-box:hover:before,.plan-row button.habit-check:hover:before,.compact-row button.habit-check:hover:before {border-color:var(--purple); box-shadow:0 0 0 4px var(--tint)}
+.task-box.marked:before,.plan-row .habit-check.check-done:before,.compact-row:not(.manage-row)>.habit-check.check-done:before {content:"✓"; background:var(--okay); border-color:var(--okay); color:white}
+.plan-row .habit-check.check-partial:before,.compact-row:not(.manage-row)>.habit-check.check-partial:before {content:"½"; border-color:var(--purple); color:var(--purple); background:var(--tint)}
+.plan-row .habit-check.check-skipped:before,.compact-row:not(.manage-row)>.habit-check.check-skipped:before {content:"↷"; color:var(--muted)}
+.plan-row .habit-check.check-missed:before,.compact-row:not(.manage-row)>.habit-check.check-missed:before {content:"–"; color:var(--muted)}
+
+/* Period targets and navigation across lists */
+.switch-range,.habit-tabs,.content[data-ux-view=actions]>.exec-tabs {
+ display:flex; flex-wrap:wrap; align-items:center; gap:0 20px; border-bottom:1px solid var(--line); margin:0 0 15px;
+}
+.targets .switch-range {justify-content:space-between; margin-bottom:5px; gap:0 8px}
+.range-tab,.habit-tabs button,.content[data-ux-view=actions]>.exec-tabs button {
+ padding:6px 0 10px; min-height:40px; border:0; border-bottom:2px solid transparent; margin-bottom:-1px;
+ border-radius:0; background:none; color:var(--muted); font-weight:550; font-size:.86rem;
+}
+.range-tab[aria-pressed=true],.habit-tabs button[aria-pressed=true],.content[data-ux-view=actions]>.exec-tabs .primary {
+ color:var(--purple-dark); border-bottom-color:var(--purple); font-weight:660;
+}
+.range-tab:hover,.habit-tabs button:hover:not(:disabled),.content[data-ux-view=actions]>.exec-tabs button:hover:not(:disabled) {color:var(--purple); background:none}
+.targets .range-tab {font-size:.91rem}
+.targets .plan-row,.direction .plan-row {gap:6px; min-height:60px}
+.targets .plan-name,.direction .plan-name {font-size:.89rem}
+.planner progress,.focus-view progress {display:block; appearance:none; border:none; height:4px; background:#ece9f3; width:100%; margin-top:8px; border-radius:3px; overflow:hidden}
+.planner progress::-webkit-progress-bar,.focus-view progress::-webkit-progress-bar {background:#ece9f3}
+.planner progress::-webkit-progress-value,.focus-view progress::-webkit-progress-value {background:var(--purple); border-radius:3px}
+.planner progress::-moz-progress-bar,.focus-view progress::-moz-progress-bar {background:var(--purple)}
+.direction>strong {display:block; font-size:.94rem; font-weight:620; margin-top:7px}
+.direction>progress {margin-bottom:10px}
+.direction .plan-name[data-domain-accent] {padding-left:12px; background-size:3px 55%}
+.writing {display:flex; flex-wrap:wrap; justify-content:space-between; gap:0 15px}
+.writing .text-link {text-align:left}
+.focus-view {max-width:560px; margin:4vh auto 0}
+.focus-view h1 {margin:42px 0 12px}
+.focus-view .rt-line {justify-content:space-between; margin:20px 0}
+.focus-view .rt-line button {min-width:100px}
+.focus-view progress {margin:16px 0 8px}
+.pick-day {display:flex; align-items:center; gap:5px; flex-wrap:wrap}
+.pick-day label {position:relative; font-size:.88rem; cursor:pointer; padding:10px 4px; font-variant-numeric:tabular-nums; color:var(--ink); margin:0}
+.pick-day label:focus-within {outline:2px solid var(--purple)}
+.pick-day input {position:absolute; inset:0; width:100%; height:100%; min-width:0; opacity:0; cursor:pointer; margin:0}
+.pick-day input::-webkit-calendar-picker-indicator {position:absolute; inset:0; width:100%; height:100%; cursor:pointer}
+.pick-day .quiet {font-size:1.04rem; padding:5px 10px; min-width:40px}
+.habit-filters {margin:13px 0}
+.habit-filters :is(input[type=search],select) {border-radius:8px; font-size:.91rem; padding:8px 11px}
+.habit-stats {font-size:.86rem; color:var(--muted); margin:6px 0}
+.compact-group>summary,.manage-group>summary,.compact-group[data-fold]>summary,.group-label {padding:12px 10px; font-size:.86rem; font-weight:600; background-color:var(--paper); color:var(--ink)}
+.compact-group>summary span,.manage-group>summary span {font-weight:500; color:var(--muted); font-variant-numeric:tabular-nums}
+.compact-group[data-domain-accent]>summary {padding-left:14px}
+.compact-list .compact-row {min-height:54px; padding-block:5px; gap:8px}
+.compact-list .compact-row[data-domain-accent] {background-size:2px 45%; padding-left:9px}
+.compact-row:hover,.module-tile:hover,.ux-record-row:hover {background-color:#faf9fd}
+.compact-list {margin-bottom:24px; overflow:visible}
+.compact-list .row-text {line-height:1.35}
+.compact-list .row-text strong {font-weight:550}
+.row-menu>summary {width:40px; min-height:42px; font-size:1.28rem}
+.row-menu>summary:hover,.row-menu[open]>summary {background:var(--paper); color:var(--ink)}
+.row-menu .row-menu-items {width:220px; max-width:76vw; max-height:min(350px,60dvh); overflow:auto; padding:4px; border-radius:10px; box-shadow:0 5px 24px #2517431c}
+.row-menu.up .row-menu-items {top:auto; bottom:100%}
+.compact-heading,.compact-views {display:none}
+.compact-views {position:relative; font-weight:550; color:var(--purple); margin:0}
+.compact-views select {position:absolute; inset:0; min-width:0; width:100%; height:100%; cursor:pointer; opacity:0}
+.compact-views:focus-within {outline:2px solid var(--purple)}
+.compact-list .row-text small {white-space:normal; overflow:visible; overflow-wrap:anywhere; text-overflow:clip}
+.action-row .row-text small:empty {display:none}
+.compact-row.action-row>.goal-status {background:transparent; color:var(--muted); font-weight:520; padding-inline:0; font-size:.76rem}
+.compact-row.action-row>.goal-status.exec-missed {color:var(--late)}
+.gap-note {color:var(--muted); font-size:.88rem}
+.goal-step .plan-name[data-domain-accent] {padding-left:0; background:none}
+.plan-actions .plan-row .plan-name {font-size:.92rem}
+.plan-actions .line-capture {margin-bottom:5px}
+.plan-actions .day-fold,.plan-daily .day-fold {margin:0}
+.plan-actions .day-fold>summary,.plan-daily .day-fold>summary {padding:8px 0}
+.targets .switch-range {justify-content:flex-start; gap:0 26px}
+.day-main .targets .plan-row {gap:9px}
+.day-side .direction {margin-bottom:18px}
+.goal-detail .plan-name {font-size:1rem}
+
+.compact-list .row-text strong {font-size:.91rem}
+.habit-filters input[type=search] {min-height:44px}
+.row-menu-items .quiet {font-size:.88rem; font-weight:490; min-height:40px; color:var(--ink); padding:7px 10px}
+.ux-disclosure {background:transparent; border:0; border-bottom:1px solid var(--line); border-radius:0; padding:0; margin:0 0 14px}
+.ux-disclosure>summary {padding:12px 0}
+.ux-disclosure[open]>form {padding:6px 0 16px}
+.goal-detail>p {margin:12px 0}
+.goal-detail>details {margin-top:12px}
+.linked-steps .section-line {margin-top:18px}
+.goal-index {font-variant-numeric:tabular-nums; font-size:.85rem; min-width:30px; text-align:center; font-weight:650}
+.goal-hint {font-size:.86rem; color:#42414e; margin-top:5px}
+.goal-step {padding:3px 10px; gap:12px}
+.goal-step .plan-name {font-weight:620}
+.manage-actions {background:var(--paper); box-shadow:none; border:0; border-radius:6px}
+.module-tile,.module-groups .module-tile {box-shadow:none; border:0; border-radius:0; border-bottom:1px solid var(--line); background:white; padding:14px 0}
+.module-tile svg {color:var(--purple)}
+.module-group h2 {margin-top:18px}
+.module-group+.module-group {padding-top:0; border-top:0}
+.mandala-vision-card,.domain-card {box-shadow:none; border-radius:10px}
+@media(min-width:761px){
+ .workspace>header .icon-btn[data-action=nav-search],.mobile-brand,.mobile-nav {display:none}
+}
+@media(min-width:761px) and (max-width:960px){
+ .shell {grid-template-columns:197px minmax(0,1fr)}
+ .shell>aside {padding:16px 8px}
+ .content {padding:28px 24px 80px}
+}
+@media(max-height:820px) and (min-width:761px){
+ .shell>aside {padding-top:15px; gap:15px}
+ .nav-group+.nav-group {margin-top:12px}
+ .nav-group .nav {min-height:34px; padding-block:5px}
+}
+@media(max-width:1050px){
+ .day-layout {grid-template-columns:minmax(0,1fr); gap:0}
+ .day-main,.day-side {display:contents}
+ .day-section.plan-daily {order:-3}
+ .day-section.plan-actions {order:-2}
+ .future-plan .plan-actions {order:-4}
+ .day-section.targets {order:-1}
+ .writing,.day-side>.day-section:only-child {grid-column:1/-1}
+ .writing {justify-content:flex-start}
+}
+@media(max-width:760px){
+ .shell {display:block}
+ .shell>aside,.find-desk {display:none}
+ .workspace>header {height:calc(54px + env(safe-area-inset-top)); padding:env(safe-area-inset-top) 11px 0 16px; gap:4px}
+ .mobile-brand {display:block; margin-right:auto}
+ .mobile-brand .brand {gap:8px}
+ .mobile-brand .brand strong {font-size:.94rem}
+ .mobile-brand .logo {width:28px; height:28px; border-radius:8px}
+ .mobile-brand .logo svg {width:21px; height:21px}
+ .workspace>header .icon-btn {width:39px; min-height:42px; padding:0}
+ .status-pill {font-size:.69rem; max-width:32%}
+ .mobile-nav {display:block; position:fixed; bottom:0; left:0; right:0; background:white; border-top:1px solid var(--line); padding:5px 4px calc(5px + env(safe-area-inset-bottom)); z-index:8; box-shadow:none}
+ .mobile-nav nav {display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:0}
+ .mobile-nav nav .nav {flex-direction:column; justify-content:center; text-align:center; gap:4px; color:var(--muted); font-size:.68rem; padding:6px 0; min-height:52px; margin:0; font-weight:550}
+ .mobile-nav nav .nav svg {width:21px; height:21px}
+ .mobile-nav nav .nav.active {background:none; color:var(--purple); font-weight:700}
+ .workspace .content {padding:21px max(16px,env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))!important}
+ .page-title {margin:0 0 14px}
+ .day-heading {margin-bottom:15px; gap:8px}
+ .day-heading p {font-size:.82rem}
+ .day-heading>button,.title-line>.primary {font-size:.83rem; padding:9px 12px; min-height:42px}
+ .date-strip {grid-template-columns:28px repeat(7,minmax(0,1fr)) 28px; gap:2px; padding:6px 0; margin:0 -6px 16px}
+ .date-strip .day-cell {font-size:.75rem; min-height:60px}
+ .day-cell b {font-size:1rem}
+ .day-section {margin-bottom:24px}
+ .section-line {margin:0 0 3px; gap:6px}
+ .section-line h2 {font-size:1.04rem}
+ .plan-row {gap:7px}
+ .plan-row>.task-box,.plan-row>.habit-check,.plan-row>.calendar-mark {margin-left:-7px}
+ .plan-row>.row-menu {margin-right:-5px}
+ .plan-name,.row-title {font-size:.92rem}
+ .row-menu-items .quiet,.row-title,.day-fold>summary,.text-link {min-height:43px}
+ .row-title:has(+small) {min-height:30px}
+ .habit-options select,.toggle-light {min-height:40px}
+ .line-capture input[name=title],.habit-filters :is(input[type=search],select),textarea {font-size:1rem}
+ .habit-tabs,.content[data-ux-view=actions]>.exec-tabs,.goal-tabs {
+  flex-wrap:wrap; gap:0 6px; justify-content:space-between; margin-bottom:10px;
+ }
+ .content .wide-only {display:none}
+ .content .compact-views {display:flex; align-items:center; justify-content:center; font-size:.84rem; min-height:44px}
+ .content .compact-heading {display:block; font-size:1rem; margin-bottom:8px}
+ .habit-tabs button,.content[data-ux-view=actions]>.exec-tabs button,.goal-tabs .range-tab {flex:none; min-height:44px; margin:0; padding-block:7px; font-size:.85rem}
+ .row-menu .row-menu-items {max-height:42dvh}
+ .compact-list .compact-row {gap:6px; padding-inline:4px}
+ .goal-step {padding-inline:3px; gap:6px}
+ .goal-index {min-width:26px}
+ .pick-day .quiet {min-width:36px}
+}
+@media(max-width:620px){
+
+ .writing {display:grid; grid-template-columns:1fr 1fr; gap:0 12px}
+ .goal-tabs {gap:0 6px}
+ .habit-filters {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:7px}
+ .action-row .goal-status:not(.exec-missed) {display:none}
+ .targets .switch-range {justify-content:space-between; gap:0 10px}
+ .content .compact-row.action-row>.goal-status.exec-missed {max-width:39px; white-space:normal}
+ .day-section {margin-bottom:20px}
+ .habit-filters input[type=search] {grid-column:1/-1}
+ .habit-filters .check-label {font-size:.77rem}
+}
+@media(max-width:385px){
+ .workspace .content {padding-inline:12px!important}
+ .day-heading .primary svg,.mobile-brand .brand strong {display:none}
+ .workspace>header .status-pill {max-width:55%}
+ .habit-filters {grid-template-columns:minmax(0,1fr)}
+ .date-strip {gap:1px; grid-template-columns:24px repeat(7,minmax(0,1fr)) 24px}
+ .counter,.section-line .text-link {font-size:.76rem}
+ .habit-options {gap:5px}
+ .habit-tabs button,.content .compact-views,.content[data-ux-view=actions]>.exec-tabs button,.goal-tabs .range-tab {font-size:.76rem}
+ .day-heading>button {padding-inline:9px}
+ .goal-step .plan-name {font-size:.86rem}
+}
+
+/* Short-lived shortcut for single checkmarks. It never covers the bottom navigation. */
+.undo-line {
+ position:fixed; z-index:12; left:50%; bottom:22px; transform:translateX(-50%);
+ display:flex; align-items:center; justify-content:space-between; gap:18px;
+ width:max-content; max-width:calc(100vw - 20px); padding:3px 8px 3px 16px;
+ font-size:.86rem; background:#282435; color:white; border-radius:10px; box-shadow:0 6px 26px #201d3624;
+}
+.undo-line button {padding:6px; background:none; color:#e0d4ff; font-weight:650; font-size:.86rem; min-height:44px}
+.undo-line button:hover {text-decoration:underline}
+@media(max-width:760px){
+ .undo-line {bottom:calc(76px + env(safe-area-inset-bottom)); gap:9px}
+}

@@ -1,3 +1,12 @@
+# 1.9.0-beta.1 · 19-12-2026
+
+- De dagplanning combineert open gewoontes, acties en periodedoelen. Via de weekstrook kun je terugblikken en vooruitplannen.
+- Een tik registreert een eenvoudige gewoonte. Hoeveelheden en eerdere notities blijven beschermd. Een nieuwe registratie of afgeronde actie kun je meteen ongedaan maken.
+- Acties verplaatsen behoudt de deadline en subtaken. De lijst met actieve doelen zonder volgende stap laat je direct een actie inplannen.
+- De mobiele navigatie houdt secundaire lijsten beschikbaar onder Meer. Zoeken in gewoontes vindt ook routines.
+- De geïnstalleerde app controleert bij terugkeer op updates. De beveiligingsregels, kluisindeling en gegevens van schema 9 blijven behouden.
+- Gebruik `git pull --ff-only` en `npm run deploy` in de bestaande projectmap.
+
 # 1.8.0-beta.12
 
 ## Routines en voortgang · beta.5 tot en met beta.12

@@ -124,7 +124,7 @@ export function editAction(p,id,values,at=new Date().toISOString()){
  const fields=taskFields(values,p.mandala),old=id?p.execution.actions.find(x=>x.id===id):null;if(id&&!old)throw Error('Onbekende actie.');if(old&&same(taskFields(old,p.mandala),fields))return p;return replace(p,'actions',{id:old?.id??idNew('a'),...fields,createdAt:old?.createdAt??stamp(at),updatedAt:stamp(at),completedAt:fields.status==='completed'||fields.status==='archived'&&(old?.status==='completed'||old?.archivedFrom==='completed')?(old?.completedAt??at):null,archivedFrom:fields.status==='archived'?(old?.status==='archived'?old.archivedFrom:old?.status??'inbox'):null},at);
 }
 export function actionGroup(a,today=localDate()){
- if(['completed','waiting','archived'].includes(a.status))return a.status;if(a.plannedDate&&a.plannedDate<=today||a.deadline&&a.deadline<=today)return 'today';const end=addDays(startWeek(today),6);if(a.plannedDate&&a.plannedDate<=end||a.deadline&&a.deadline<=end)return 'week';if(a.status==='inbox')return 'inbox';return 'later';
+ if(['completed','waiting','archived'].includes(a.status))return a.status;if(a.plannedDate&&a.plannedDate<=today||a.deadline&&a.deadline<=today)return 'today';const end=addDays(startWeek(today),6);if(a.plannedDate&&a.plannedDate<=end||a.deadline&&a.deadline<=end)return 'week';return a.plannedDate||a.deadline?'later':'inbox';
 }
 export const overdue=(a,today=localDate())=>!['completed','archived'].includes(a.status)&&!!a.deadline&&a.deadline<today;
 export function filterActions(p,f={},today=localDate()){

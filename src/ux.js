@@ -25,9 +25,9 @@ function setupForm(form){
  const id=form.id,doc=form.ownerDocument;
  if(id==='cycle-form'&&form.hasAttribute('data-cycle-wizard'))return;
  const rules={
- 'habit-form':[['Meetwijze (optioneel)',['quantitative','target','unit']],['Extra instellingen',['notes','state','from']]],
- 'action-form':[['Extra opties',['notes','status','priority','deadline','subtasks']]],
- 'goal-form':[['Extra doelinstellingen',['status','priority','targetDate','situation','motivation','notes']]],
+ 'habit-form':[['Meetwijze (optioneel)',['quantitative','target','unit']],['Extra instellingen',['notes']]],
+ 'action-form':[['Extra opties',['notes','priority','subtasks']]],
+ 'goal-form':[['Extra doelinstellingen',['situation','motivation','notes']]],
  'principle-form':[['Extra opties',['favorite','archived']]],
  'achievement-form':[['Extra opties',['notes','priority','targetDate','completedDate','status','category','location','memory']]],
  'journey-event-form':[['Extra opties',['category','location','chapterId']]],
@@ -70,7 +70,7 @@ function filterBox(form){
  const creation=Array.from(form.querySelectorAll('button[data-action]')).filter(b=>/^(goals-empty|principle-new)$/.test(b.dataset.action));
  if(creation.length){const bar=el(doc,'div','ux-create');for(const b of creation){b.classList.remove('secondary');b.classList.add('primary');bar.append(b);}form.before(bar);}
  const active=Array.from(form.elements).filter(x=>x.name&&x.type!=='button'&&x.type!=='submit'&&x.type!=='reset').some(x=>x.type==='checkbox'?x.checked:x.tagName==='SELECT'?x.selectedIndex>0:!!x.value.trim());
- const d=panel(doc,active?'Zoeken & filters · actief':'Zoeken & filters',form.id);form.before(d);d.append(form);
+ const d=panel(doc,active?'Zoeken & filters · actief':'Zoeken & filters',form.id);form.before(d);d.append(form);form.classList.remove('panel');if(d.parentElement?.classList.contains('filter-panel'))d.parentElement.classList.remove('panel');
  // Keep current values available after collapsing, never disable controls.
 }
 function compactCards(main,view){
@@ -85,7 +85,7 @@ function compactCards(main,view){
    const b=el(doc,'button','ux-record-row');b.type='button';b.dataset.action=old.dataset.action;if(card.dataset.domainAccent){b.dataset.domainAccent=card.dataset.domainAccent;b.style.setProperty('--domain-accent',card.style.getPropertyValue('--domain-accent'));}
    const body=el(doc,'span','ux-record-body');
    body.append(el(doc,'strong','',card.querySelector('h3')?.textContent||old.textContent));
-   const meta=[card.querySelector('.eyebrow')?.textContent,card.querySelector('.goal-meta')?.textContent,card.querySelector('.exec-progress>span')?.textContent,card.querySelector('.cycle-progress>div')?.textContent,card.querySelector('.goal-status')?.textContent].filter(Boolean).map(t=>t.trim()).filter(Boolean);
+   const meta=[card.querySelector('.eyebrow')?.textContent,card.querySelector('.goal-meta')?.textContent,card.querySelector('.exec-progress>span')?.textContent,card.querySelector('.cycle-progress strong')?.textContent,card.querySelector('.cycle-progress span')?.textContent,card.querySelector('.goal-status')?.textContent].filter(Boolean).map(t=>t.trim()).filter(Boolean);
    if(meta.length)body.append(el(doc,'small','',meta.join(' · ')));
    b.append(body,el(doc,'span','ux-chevron','›'));card.replaceWith(b);
   }
@@ -96,11 +96,10 @@ function reduceButtons(main,view){
  for(const tabs of main.querySelectorAll('.exec-tabs,.reflection-intro>.actions')){
   const buttons=Array.from(tabs.children).filter(x=>x.tagName==='BUTTON'&&x.dataset.action);
   let keep;
-  if(view==='actions'&&buttons.some(b=>b.dataset.action.startsWith('exec-group-')))keep=b=>['exec-group-today','exec-group-inbox','exec-group-week'].includes(b.dataset.action)||b.classList.contains('primary');
-  else if(view==='reflections'&&buttons.some(b=>b.dataset.action.startsWith('reflect-new-')))keep=b=>['reflect-new-daily','reflect-new-weekly'].includes(b.dataset.action);
+  if(view==='reflections'&&buttons.some(b=>b.dataset.action.startsWith('reflect-new-')))keep=b=>['reflect-new-daily','reflect-new-weekly'].includes(b.dataset.action);
   else if(view==='journal'&&buttons.some(b=>b.dataset.action.startsWith('reflect-new-')))keep=b=>b.dataset.action==='reflect-new-journal';
   else if(view==='journey'&&buttons.some(b=>b.dataset.action==='journey-event-new'))keep=b=>b.dataset.action==='journey-event-new';
-  else if(view==='cycles'&&buttons.some(b=>b.dataset.action==='cycle-new'))keep=b=>b.dataset.action==='cycle-new'||b.dataset.action==='cycle-list';
+
   if(!keep)continue;
   const more=buttons.filter(b=>!keep(b));if(!more.length)continue;
   const d=panel(doc,'Meer',view+'-more-actions');d.classList.add('ux-inline-more');
@@ -116,7 +115,7 @@ export function simplifyWorkspace(root,view,previous,domains=[]){
  const main=root.querySelector('#main-content');if(!main)return;
  main.dataset.uxView=view;const doc=main.ownerDocument;
  const forms=Array.from(main.querySelectorAll('form'));
- const screen=forms.find(f=>!f.id.endsWith('-filter')&&!['habit-date','quick-action-form'].includes(f.id))?.id|| (main.querySelector('.development-grid,.compact-list,.matrix-wrap,.journey-timeline')?'list':'other');
+ const screen=forms.find(f=>!f.id.endsWith('-filter')&&f.id!=='quick-action-form')?.id|| (main.querySelector('.development-grid,.compact-list,.matrix-wrap,.journey-timeline')?'list':'other');
  main.dataset.uxScreen=screen;
  for(const form of forms){if(form.id.endsWith('-filter'))filterBox(form);else setupForm(form);}
  compactCards(main,view);reduceButtons(main,view);
@@ -140,29 +139,23 @@ export function simplifyWorkspace(root,view,previous,domains=[]){
  }
  for(const b of main.querySelectorAll('[data-action="reflect-new-weekly"]')){if(b.parentElement?.classList.contains('actions')){b.classList.remove('primary');b.classList.add('secondary');}}
 
- if(view==='home'){
-  const shortcuts=main.querySelector('.quick-grid');if(shortcuts){for(const b of shortcuts.querySelectorAll('[data-action="nav-cycles"],[data-action="nav-mandala"]')){const detail=Array.from(main.querySelectorAll('.dashboard-details')).find(d=>d.querySelector('summary')?.textContent.includes(b.dataset.action==='nav-cycles'?'Focus':'richting'));if(detail)detail.append(b);}}
-  const status=main.querySelector('.notice');if(status?.textContent==='Gegevens lokaal opgeslagen.')status.classList.add('ux-save-notice');
- }
- // Sidebar: daily navigation visible; secondary groups expand only on demand or if active.
- for(const group of root.querySelectorAll('.desktop-nav .nav-group')){
-  const title=group.querySelector('.nav-label');if(!title||title.textContent==='Dagelijks')continue;
-  const d=panel(doc,title.textContent,'nav-'+title.textContent);d.classList.add('ux-nav-group');d.open=!!group.querySelector('[aria-current="page"]');title.remove();while(group.firstChild)d.append(group.firstChild);group.append(d);
- }
- if(view==='goals'&&screen==='list'){
-  const filter=main.querySelector('#goal-filter');
-  const filtered=filter&&Array.from(filter.elements).some(x=>x.name&&(x.tagName==='SELECT'?x.selectedIndex>0:!!x.value.trim()));
-  for(const [index,d] of Array.from(main.querySelectorAll('.compact-group')).entries()){d.dataset.uxKey='goal-domain-'+index+'-'+d.querySelector('summary')?.textContent.replace(/\\s+\\d+$/,'');d.open=!!filtered;}
- }
  if(view==='goals'||view==='principles'||view==='milestones'||view==='bucket'||view==='mandala'){
   const stats=main.querySelector('.mandala-summary');if(stats){const d=panel(doc,'Statistieken',view+'-stats');stats.before(d);d.append(stats);}
  }
  for(const [i,d] of Array.from(main.querySelectorAll('.compact-group')).entries())if(!d.dataset.uxKey&&!(view==='habits'&&d.hasAttribute('data-fold')))d.dataset.uxKey='list-group-'+(d.querySelector('summary')?.textContent.replace(/\\s*\\(\\d+\\)$/, '').replace(/\\s+\\d+$/, '')||i);
  // Preserve disclosure state within the same screen, including after check-ins.
  if(previous?.view===view&&previous.screen===screen){
-  for(const d of root.querySelectorAll('details[data-ux-key]'))if(!d.dataset.uxKey.startsWith('goal-domain-')&&Object.hasOwn(previous.open,d.dataset.uxKey)&&!d.querySelector('[aria-current="page"]'))d.open=previous.open[d.dataset.uxKey];
+  for(const d of root.querySelectorAll('details[data-ux-key]'))if(Object.hasOwn(previous.open,d.dataset.uxKey)&&!d.querySelector('[aria-current="page"]'))d.open=previous.open[d.dataset.uxKey];
   if(screen==='list'||view==='home')doc.defaultView?.scrollTo(0,previous.scroll);
  }
  // If the user opens a row menu, keep at most one open.
- for(const menu of main.querySelectorAll('.row-menu'))menu.addEventListener('toggle',()=>{if(menu.open)for(const other of main.querySelectorAll('.row-menu[open]'))if(other!==menu)other.open=false;});
+ for(const menu of main.querySelectorAll('.row-menu'))menu.addEventListener('toggle',()=>{if(!menu.open)return;
+  for(const other of main.querySelectorAll('.row-menu[open]'))if(other!==menu)other.open=false;
+  const rect=menu.getBoundingClientRect();
+  const below=doc.defaultView.innerHeight-rect.bottom-(doc.defaultView.innerWidth<=760?78:10);
+  const popup=menu.querySelector('.row-menu-items');
+  const up=below<popup.offsetHeight&&rect.top>below;
+  menu.classList.toggle('up',up);
+  popup.style.maxHeight=Math.max(80,(up?rect.top:below)-10)+'px';
+ });
 }

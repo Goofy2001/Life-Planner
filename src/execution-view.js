@@ -10,7 +10,7 @@ const input=(label,name,val,attrs='')=>`<label>${label}<input name="${name}" val
 const area=(label,name,val,max)=>`<label>${label}<textarea name="${name}" maxlength="${max}" rows="3">${esc(val)}</textarea></label>`;
 const select=(label,name,opts,val)=>`<label>${label}<select name="${name}">${Object.entries(opts).map(([v,t])=>`<option value="${esc(v)}" ${val===v?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 const dateInput=(label,name,val,required=false)=>input(label+' (dd-mm-jjjj)',name,val?dateBE(val):'','placeholder="dd-mm-jjjj" maxlength="10" inputmode="numeric" '+(required?'required':''));
-const header=(title,desc)=>`<div class="page-title"><span class="eyebrow">VAN VISIE NAAR ACTIE</span><h1>${title}</h1><p>${desc}</p></div>`;
+const header=(title,extra="")=>`<div class="page-title title-line"><h1>${esc(title)}</h1>${extra}</div>`;
 const goals=(p,ids)=>`<details class="goal-picker" ${ids.length?'open':''}><summary>Gekoppelde doelen (${ids.length} geselecteerd)</summary><input type="search" class="goal-search" placeholder="Zoek een subdoel" aria-label="Zoek een subdoel"><fieldset class="exec-goals"><legend>Optioneel · meerdere mogelijk</legend>${allGoals(p).filter(g=>g.title&&(g.status!=='archived'||ids.includes(g.id))).map(g=>`<label class="check-label"><input type="checkbox" name="goalIds" value="${g.id}" ${ids.includes(g.id)?'checked':''}> ${g.number} · ${esc(g.title)}${g.status==='archived'?' (archief)':''}</label>`).join('')||'<small>Vul eerst doelen in de Mandala in, of maak een losse gewoonte of actie.</small>'}</fieldset></details>`;
 const goalLabels=(p,ids)=>allGoals(p).filter(g=>ids.includes(g.id)).map(g=>`<span class="exec-tag">${esc(g.number+' '+g.title)}</span>`).join('');
 const statusText={done:'Gedaan',partial:'Gedeeltelijk',skipped:'Overgeslagen',missed:'Gemist',pending:'Nog te doen',future:'Gepland','not-planned':'Niet ingepland',optional:'Vrijblijvend',quota:'Periode-doel'};
@@ -20,16 +20,29 @@ const menu=items=>`<details class="row-menu"><summary aria-label="Meer opties" t
 export const weekDays=day=>{const weekday=(new Date(day+'T00:00:00Z').getUTCDay()+6)%7;return Array.from({length:7},(_,i)=>addDays(day,i-weekday));};
 // Simple check-ins can be undone directly; preserve quantities, notes and explicit missed/skipped states.
 export function quickKind(h,day,today){const r=habitDay(h,day,today);if(day>today||r.schedule?.state!=='active'||!habitRelevant(h,day))return null;if(!r.schedule.quantitative&&!r.entry)return 'quick';if(!r.schedule.quantitative&&r.entry?.state==='done'&&r.entry.amount===1&&!r.entry.note)return 'undo';return 'check';}
-function habitControl(h,day,today,dated=false){const r=habitDay(h,day,today),k=quickKind(h,day,today),symbol=day>today?'·':({done:'✓',partial:'½',skipped:'↷',missed:'–',pending:'○',quota:'○',optional:'○',future:'·','not-planned':'·'}[r.status]??'·');const label=`${h.title} · ${dateBE(day)} · ${statusText[r.status]}${k==='quick'?' · afvinken':k==='undo'?' · ongedaan maken':k==='check'?' · aanpassen':''}`;const action=k==='check'?(dated?'exec-logday-'+day+'-'+h.id:'exec-check-'+h.id):k==='quick'||k==='undo'?(dated?'exec-day-'+day+'-'+h.id:'exec-'+k+'-'+h.id):'';return action?`<button type="button" class="habit-check check-${day>today?'future':r.status}" data-action="${action}" aria-label="${esc(label)}" title="${esc(label)}">${symbol}</button>`:`<span class="habit-check check-${day>today?'future':r.status}" title="${esc(label)}" aria-label="${esc(label)}">${symbol}</span>`;}
+export function habitControl(h,day,today,dated=false){const r=habitDay(h,day,today),k=quickKind(h,day,today),symbol=day>today?'·':({done:'✓',partial:'½',skipped:'↷',missed:'–',pending:'○',quota:'○',optional:'○',future:'·','not-planned':'·'}[r.status]??'·');const label=`${h.title} · ${dateBE(day)} · ${statusText[r.status]}${k==='quick'?' · afvinken':k==='undo'?' · ongedaan maken':k==='check'?' · aanpassen':''}`;const action=k==='check'?(dated?'exec-logday-'+day+'-'+h.id:'exec-check-'+h.id):k==='quick'||k==='undo'?(dated?'exec-day-'+day+'-'+h.id:'exec-'+k+'-'+h.id):'';return action?`<button type="button" class="habit-check check-${day>today?'future':r.status}" data-action="${action}" aria-label="${esc(label)}" title="${esc(label)}">${symbol}</button>`:`<span class="habit-check check-${day>today?'future':r.status}" title="${esc(label)}" aria-label="${esc(label)}">${symbol}</span>`;}
 function habitIndex(p){
  const goals=new Map(allGoals(p).map(g=>[g.id,g]));
  return h=>h.goalIds.map(id=>goals.get(id)).filter(Boolean);
 }
 function rowData(h,links){
  const names=links(h).flatMap(g=>[g.number,g.title,g.domainTitle]);
- return `${domainAccent(h.goalIds)} data-habit-row data-name="${esc([h.title,...names].join(' '))}"`;
+ return `${domainAccent(h.goalIds)} data-habit-row data-name="${esc([h.title,opt(h).routine,...names].join(' '))}"`;
 }
-function habitRow(h,day,today,{dated=false,links}){const r=habitDay(h,day,today),pr=periodProgress(h,day,today),canEdit=r.schedule?.state==='active'&&day<=today;return `<div class="compact-row habit-row" ${rowData(h,links)}>${habitControl(h,day,today,dated)}<div class="row-text"><strong>${esc(h.title)}</strong><small>${routineLabel(h)||esc(scheduleText(r.schedule))}${r.entry&&r.schedule?.quantitative?' · '+esc(r.entry.amount+' '+r.schedule.unit):''}${r.entry?.note?' · '+esc(r.entry.note):''}</small></div><div class="row-meta">${pr?`<span class="quota-label ${pr.status==='done'?'quota-done':''}" title="${dateBE(pr.from)} – ${dateBE(pr.to)}">${pr.done}/${pr.target} ${PERIODS[r.schedule.frequency]}</span>`:''}${badge(r.status)}</div>${menu([...(canEdit?[btn(dated?'exec-logday-'+day+'-'+h.id:'exec-check-'+h.id,'Check-in / notitie','quiet')]:[]),btn('rt-inspect-'+h.id,'Statistieken','quiet'),btn('exec-history-'+h.id,'Historie','quiet'),btn('exec-habit-'+h.id,'Bewerken / pauzeren / archiveren','quiet')])}</div>`;}
+function habitRow(h,day,today,{dated=false,links}){
+ const r=habitDay(h,day,today),s=r.schedule,pr=periodProgress(h,day,today);
+ const canEdit=s?.state==='active'&&day<=today;
+ const check=dated?'exec-logday-'+day+'-'+h.id:'exec-check-'+h.id;
+ const info=[routineLabel(h),s?.quantitative?esc((r.entry?r.entry.amount+' / ':'')+s.target+' '+s.unit):'',
+  r.entry?.note?esc(r.entry.note):'',r.status==='skipped'||r.status==='missed'&&r.entry?statusText[r.status]:''].filter(Boolean);
+ return `<div class="compact-row habit-row" ${rowData(h,links)}>
+  ${habitControl(h,day,today,dated)}
+  <div class="row-text"><button type="button" class="row-title" data-action="${canEdit?check:'exec-history-'+h.id}">${esc(h.title)}</button>
+   ${info.length?`<small>${info.join(' · ')}</small>`:''}</div>
+  ${pr?`<span class="quota-label ${pr.status==='done'?'quota-done':''}" title="${dateBE(pr.from)} – ${dateBE(pr.to)}">${pr.done}/${pr.target} ${PERIODS[s.frequency]}</span>`:''}
+  ${menu([...(canEdit?[btn(check,'Check-in / notitie','quiet')]:[]),btn('rt-inspect-'+h.id,'Statistieken','quiet'),btn('exec-history-'+h.id,'Historie','quiet'),btn('exec-habit-'+h.id,'Bewerken / pauzeren / archiveren','quiet')])}
+ </div>`;
+}
 function domainGroups(p,items,domain){
  const groups=new Map(),byGoal=new Map();
  p.mandala.domains.forEach((d,i)=>{
@@ -85,6 +98,15 @@ function dailyList(p,ui,day,today,links){
   <section class="compact-list">${sections||'<p class="compact-empty">Geen gewoontes in deze weergave.</p>'}</section>`;
 }
 function matrix(p,day,today,links,domain){const days=weekDays(day),items=p.execution.habits.filter(h=>days.some(d=>habitRelevant(h,d)));return `<div class="matrix-wrap"><table class="habit-matrix"><thead><tr><th>Gewoonte</th>${days.map((d,i)=>`<th class="${d===today?'matrix-today':''}">${['Ma','Di','Wo','Do','Vr','Za','Zo'][i]}<small>${d.slice(8)}</small></th>`).join('')}<th>Periode</th></tr></thead>${domainGroups(p,items,domain).map(g=>`<tbody><tr class="matrix-group" ${domainAccent([g.key])}><th colspan="9">${esc(g.name)}</th></tr>${g.items.map(h=>{const ref=days.filter(d=>d<=today&&habitRelevant(h,d)).at(-1)??days.find(d=>habitRelevant(h,d));const pr=ref&&periodProgress(h,ref,today);return `<tr ${rowData(h,links)}><th>${esc(h.title)}<small>${esc(scheduleText(scheduleAt(h,ref)))}</small></th>${days.map(d=>`<td>${habitControl(h,d,today,true)}</td>`).join('')}<td>${pr?`${pr.done}/${pr.target}`:'—'}</td></tr>`;}).join('')}</tbody>`).join('')}</table></div><small class="matrix-legend">✓ Gedaan · ○ Open · ½ Gedeeltelijk · – Gemist · ↷ Overgeslagen · · Niet gepland/toekomstig. Klik op een beschikbare dag om te registreren.</small>`;}
+function listTabs(prefix,options,active,mainCount){
+ const buttons=Object.entries(options);
+ return buttons.map(([id,label],i)=>`<button type="button" class="${id===active?'primary':'secondary'}${i>=mainCount?' wide-only':''}" aria-pressed="${id===active}" data-action="${prefix+id}">${esc(label)}</button>`).join('')+
+  `<label class="compact-views">${buttons.slice(mainCount).some(([id])=>id===active)?'Meer •':'Meer ▾'}
+   <select aria-label="Meer weergaven" id="list-view">
+    <option value="" disabled ${buttons.slice(0,mainCount).some(([id])=>id===active)?'selected':''}>Kies weergave</option>
+    ${buttons.slice(mainCount).map(([id,label])=>`<option value="${prefix+id}" ${active===id?'selected':''}>${esc(label)}</option>`).join('')}
+   </select></label>`;
+}
 const modes={day:'Dag',week:'Week',month:'Maand',quarter:'Kwartaal',matrix:'Matrix',all:'Beheer'};
 const frequencies={week:'weekly',month:'monthly',quarter:'quarterly'};
 function periodNav(frequency,day,today){
@@ -121,7 +143,7 @@ function periodList(p,ui,day,today,links,frequency){
    const done=pr.status==='done';
    rows.push({done,title:h.title,html:`<div class="compact-row period-row" ${rowData(h,links)}>
     ${active?habitControl(h,day,today,true):'<span class="habit-check" title="Buiten dit schema">·</span>'}
-    <div class="row-text"><strong>${esc(h.title)}</strong>${info?`<small>${esc(info)}</small>`:''}
+    <div class="row-text">${active?btn('exec-logday-'+day+'-'+h.id,h.title,'row-title'):`<strong>${esc(h.title)}</strong>`}${info?`<small>${esc(info)}</small>`:''}
      <progress value="${Math.min(pr.done,pr.target)}" max="${pr.target}" aria-label="Voortgang ${esc(h.title)}"></progress></div>
     <span class="quota-label ${done?'quota-done':''}">${done?'✓ ':''}${pr.done}/${pr.target}</span>
     ${menu([...(active?[btn('exec-logday-'+day+'-'+h.id,'Check-in / notitie','quiet')]:[]),btn('rt-inspect-'+h.id,'Statistieken','quiet'),btn('exec-history-'+h.id,'Historie','quiet'),btn('exec-habit-'+h.id,'Bewerken','quiet')])}
@@ -176,12 +198,12 @@ function management(p,ui,today,links){
  </div><section class="compact-list">${list}</section>`;
 }
 export function renderHabits(p,ui,today=localDate()){
- const day=ui.day||today,h=p.execution.habits.find(x=>x.id===ui.id),base=header('Gewoontes','Kies een periode om je doelen af te vinken. In de matrix zie je alle gewoontes per dag.');
- if(ui.screen==='edit'){const s=h?.schedules.at(-1)??{...defaultSchedule(),frequency:frequencies[ui.habitMode]??'daily'};return base+`<article class="panel development-editor">${btn('exec-back','← Naar gewoontes','quiet')}<h2>${h?'Gewoonte bewerken':'Nieuwe gewoonte'}</h2><form id="habit-form" data-id="${h?.id??'new'}">${input('Naam','title',h?.title??'','required maxlength="120"')}${area('Notities','notes',h?.notes??'',1000)}${goals(p,h?.goalIds??ui.goalIds??[])}<div class="form-grid">${select('Frequentie','frequency',FREQUENCIES,s.frequency)}${select('Status','state',HABIT_STATES,s.state)}${dateInput('Schema geldig vanaf','from',h?s.from:today,true)}${input('Aantal dagen','count',s.count,'type="number" min="1" max="365" step="1" required')}</div><fieldset class="exec-goals"><legend>Vaste weekdagen (alleen indien gekozen)</legend><div class="weekday-grid">${['Ma','Di','Wo','Do','Vr','Za','Zo'].map((n,i)=>`<label class="check-label"><input type="checkbox" name="days" value="${i+1}" ${s.days.includes(i+1)?'checked':''}>${n}</label>`).join('')}</div></fieldset>${routineFields(p,h,s)}${select('Meetwijze','quantitative',{no:'Afvinken per dag',yes:'Minimum per dag',total:'Totaal per periode',sessions:'Minimum per sessie'},s.metric??(s.quantitative?'yes':'no'))}<div class="form-grid">${input('Doelhoeveelheid','target',s.target,'type="number" min="0.001" max="1000000" step="any" required')}${input('Eenheid (bv. km, minuten)','unit',s.unit,'maxlength="30"')}</div><p class="muted">Bij een schemawijziging schuift een oude ingangsdatum automatisch op naar vandaag, of naar morgen als je vandaag al hebt ingecheckt. Je kunt zelf een latere datum kiezen. Een totaal telt alle hoeveelheden op. Bij een sessiedoel moet elke sessie apart het minimum halen.</p><div class="actions"><button class="primary">Opslaan</button>${btn('exec-back','Annuleren')}</div></form></article>`;}
+ const day=ui.day||today,h=p.execution.habits.find(x=>x.id===ui.id),base=header('Gewoontes',ui.screen?'':btn('exec-habit-new','+ Gewoonte','primary'));
+ if(ui.screen==='edit'){const s=h?.schedules.at(-1)??{...defaultSchedule(),frequency:frequencies[ui.habitMode]??'daily'};return base+`<article class="panel development-editor">${btn('exec-back',ui.fromGoal?'← Naar doel':ui.fromPlan?'← Dagplanning':'← Naar gewoontes','quiet')}<h2>${h?'Gewoonte bewerken':'Nieuwe gewoonte'}</h2><form id="habit-form" data-id="${h?.id??'new'}">${input('Naam','title',h?.title??'','required maxlength="120"')}${area('Notities','notes',h?.notes??'',1000)}${goals(p,h?.goalIds??ui.goalIds??[])}<div class="form-grid">${select('Frequentie','frequency',FREQUENCIES,s.frequency)}${select('Status','state',HABIT_STATES,s.state)}${dateInput('Vanaf','from',h?s.from:today,true)}${input('Aantal dagen','count',s.count,'type="number" min="1" max="365" step="1" required')}</div><fieldset class="exec-goals"><legend>Vaste weekdagen (alleen indien gekozen)</legend><div class="weekday-grid">${['Ma','Di','Wo','Do','Vr','Za','Zo'].map((n,i)=>`<label class="check-label"><input type="checkbox" name="days" value="${i+1}" ${s.days.includes(i+1)?'checked':''}>${n}</label>`).join('')}</div></fieldset>${routineFields(p,h,s)}${select('Meetwijze','quantitative',{no:'Afvinken per dag',yes:'Minimum per dag',total:'Totaal per periode',sessions:'Minimum per sessie'},s.metric??(s.quantitative?'yes':'no'))}<div class="form-grid">${input('Doelhoeveelheid','target',s.target,'type="number" min="0.001" max="1000000" step="any" required')}${input('Eenheid (bv. km, minuten)','unit',s.unit,'maxlength="30"')}</div><p class="muted">Bij een schemawijziging schuift een oude ingangsdatum automatisch op naar vandaag, of naar morgen als je vandaag al hebt ingecheckt. Je kunt zelf een latere datum kiezen. Een totaal telt alle hoeveelheden op. Bij een sessiedoel moet elke sessie apart het minimum halen.</p><div class="actions"><button class="primary">Opslaan</button>${btn('exec-back','Annuleren')}</div></form></article>`;}
  if(ui.screen==='check'&&h){const s=scheduleAt(h,day),entries=sessions(h.logs[day]),idx=ui.session??0,c=entries[idx];if(!s||s.state!=='active')return base+btn('exec-back','Terug');return base+`<article class="panel development-editor">${btn('exec-back','← Terug','quiet')}<h2>${esc(h.title)}</h2><p>${dateBE(day)} · ${esc(scheduleText(s))}</p>${s.quantitative&&entries.length?`<div class="rt-line">${entries.map((x,i)=>btn('rt-session-'+i,'#'+(i+1)+' · '+x.amount+' '+s.unit,i===idx?'primary':'secondary')).join('')}${btn('rt-session-'+entries.length,'+ Sessie',idx===entries.length?'primary':'secondary')}</div>`:''}<form id="checkin-form" data-index="${idx}"  data-id="${h.id}">${select('Resultaat','state',CHECK_STATES,c?.state??'done')}${s.quantitative?input('Hoeveelheid ('+esc(s.unit||'eenheden')+')','amount',c?.amount??(s.metric==='total'?'':s.target),'type="number" min="0" max="1000000" step="any" required'):''}${area('Opmerking','note',c?.note??'',300)}<div class="actions"><button class="primary">Check-in opslaan</button>${c?btn('exec-clear-'+h.id,'Check-in verwijderen'):''}${btn('exec-back','Annuleren')}</div></form></article>`;}
- if(ui.screen==='history'&&h){const days=Array.from({length:31},(_,i)=>addDays(day,-i));return base+`<article class="panel">${btn('exec-back','← Naar gewoontes','quiet')}<h2>${esc(h.title)} · historie</h2><p>31 dagen tot en met ${dateBE(day)}. Selecteer een eerdere einddatum om verder terug te kijken.</p>${dateNav(day,today)}<div class="exec-history">${days.map(d=>{const r=habitDay(h,d,today),prog=periodProgress(h,d,today);return `<div class="exec-history-row"><span>${dateBE(d)}</span>${badge(r.status)}<span>${r.entry?.state==='done'&&r.schedule?.quantitative?esc(r.entry.amount+' '+r.schedule.unit):''}${prog?' '+prog.done+'/'+prog.target+' periode':''}</span>${r.schedule?.state==='active'&&d<=today?btn('exec-logday-'+d+'-'+h.id,'Wijzig','quiet'):''}</div>`;}).join('')}</div></article><article class="panel"><h2>Schemahistorie</h2>${h.schedules.map(s=>`<p>${dateBE(s.from)} · ${esc(scheduleText(s))}</p>`).join('')}</article>`;}
+ if(ui.screen==='history'&&h){const days=Array.from({length:31},(_,i)=>addDays(day,-i));return base+`<article class="panel">${btn('exec-back',ui.fromGoal?'← Naar doel':ui.fromPlan?'← Dagplanning':'← Naar gewoontes','quiet')}<h2>${esc(h.title)} · historie</h2><p>31 dagen tot en met ${dateBE(day)}. Selecteer een eerdere einddatum om verder terug te kijken.</p>${dateNav(day,today)}<div class="exec-history">${days.map(d=>{const r=habitDay(h,d,today),prog=periodProgress(h,d,today);return `<div class="exec-history-row"><span>${dateBE(d)}</span>${badge(r.status)}<span>${r.entry?.state==='done'&&r.schedule?.quantitative?esc(r.entry.amount+' '+r.schedule.unit):''}${prog?' '+prog.done+'/'+prog.target+' periode':''}</span>${r.schedule?.state==='active'&&d<=today?btn('exec-logday-'+d+'-'+h.id,'Wijzig','quiet'):''}</div>`;}).join('')}</div></article><article class="panel"><h2>Schemahistorie</h2>${h.schedules.map(s=>`<p>${dateBE(s.from)} · ${esc(scheduleText(s))}</p>`).join('')}</article>`;}
  const links=habitIndex(p),mode=ui.habitMode??'day';
- if(mode==='stats')return header('Statistieken','Bekijk je consistentie en evolutie.')+btn('exec-hmode-day','← Gewoontes')+analytics(p,ui,today);
+ if(mode==='stats')return header('Statistieken')+btn('exec-hmode-day','← Gewoontes')+analytics(p,ui,today);
  const domains=p.mandala.domains.map((d,i)=>[d.id,d.title||`Domein ${i+1}`]);
  const choices=[['','Alle levensdomeinen'],...domains,['other','Zonder levensdomein']];
  if(ui.domain){
@@ -189,54 +211,71 @@ export function renderHabits(p,ui,today=localDate()){
   p={...p,execution:{...p.execution,habits}};
  }
  const frequency=frequencies[mode];
- const toolbar=`<div class="habit-tabs">${Object.entries(modes).map(([v,t])=>`<button type="button" class="${mode===v?'primary':'secondary'}" aria-pressed="${mode===v}" data-action="exec-hmode-${v}">${t}</button>`).join('')}</div>
- <div class="habit-tools"><div class="rt-line">${btn('exec-habit-new','+ Gewoonte','primary')}${btn('exec-hmode-stats','Statistieken','quiet')}</div>
+ const toolbar=`<div class="habit-tabs">${listTabs('exec-hmode-',{...modes,stats:'Statistieken'},mode,4)}</div>
+ ${mode==='all'||mode==='matrix'?`<h2 class="compact-heading">${modes[mode]}</h2>`:''}
+ <div class="habit-tools">
  ${mode==='all'?'':frequency?periodNav(frequency,day,today):dateNav(day,today,mode==='matrix')}</div>
  <div class="habit-filters">
-  <input id="habit-search" type="search" aria-label="Zoek gewoonte of doel" placeholder="Zoek gewoonte of doel…" value="${esc(ui.habitQuery??'')}">
+
+  <input id="habit-search" type="search" aria-label="Zoek gewoonte of doel" placeholder="Zoek gewoonte, routine of doel…" value="${esc(ui.habitQuery??'')}">
   <select id="habit-domain" aria-label="Levensdomein">${choices.map(([id,title])=>`<option value="${id}" ${ui.domain===id?'selected':''}>${esc(title)}</option>`).join('')}</select>
   ${mode==='day'||frequency?`<label class="check-label"><input id="habit-hide-done" type="checkbox" ${ui.hideDone?'checked':''}> Verberg voltooid</label>`:''}
  </div>
- ${ui.domain||ui.hideDone||mode==='all'&&(ui.managePeriod||ui.manageStatus)?btn('rt-reset','Wis filters','quiet'):''}
+ ${ui.domain||ui.hideDone||ui.habitQuery||mode==='all'&&(ui.managePeriod||ui.manageStatus)?btn('rt-reset','Wis filters','quiet'):''}
  <div id="habit-results" role="status" hidden></div>`;
  const body=frequency?periodList(p,ui,day,today,links,frequency)
   :mode==='matrix'?matrix(p,day,today,links,ui.domain)
   :mode==='all'?management(p,ui,today,links):dailyList(p,ui,day,today,links);
- return base+toolbar+body;
+ return base+toolbar+(mode==='all'?btn('rt-budget',p.execution.available==null?'Beschikbare tijd instellen':p.execution.available+' min per dag wijzigen','text-link'):'')+body;
 
 }
-function dateNav(day,today,week=false){return `<form id="habit-date" class="exec-date compact-date"><div class="actions">${btn(week?'exec-weekprev':'exec-prev','←')}${btn('exec-today','Vandaag')}${(week?weekDays(day).at(-1)<today:day<today)?btn(week?'exec-weeknext':'exec-next','→'):''}</div>${week?`<span>${dateBE(weekDays(day)[0])} – ${dateBE(weekDays(day)[6])}</span>`:dateInput('Datum','day',day,true)}${week?'':'<button class="secondary">Tonen</button>'}</form>`;}
-function actionRow(p,a,today){return `<div class="compact-row action-row" ${domainAccent(a.goalIds)}>${a.status!=='archived'?`<button type="button" class="habit-check check-${a.status==='completed'?'done':'pending'}" data-action="exec-complete-${a.id}" aria-label="${esc((a.status==='completed'?'Heropen ':'Afronden ')+a.title)}">${a.status==='completed'?'✓':'○'}</button>`:''}<div class="row-text"><strong>${esc(a.title)}</strong><small>${esc(PRIORITIES[a.priority])}${a.plannedDate?' · '+dateBE(a.plannedDate):''}${a.deadline?' · deadline '+dateBE(a.deadline):''}</small>${a.subtasks.length?`<details class="inline-subtasks"><summary>${a.subtasks.filter(t=>t.done).length}/${a.subtasks.length} subtaken</summary>${a.subtasks.map(t=>`<button class="subtask ${t.done?'done':''}" type="button" data-action="exec-sub-${a.id}-${t.id}" aria-pressed="${t.done}">${t.done?'☑':'☐'} ${esc(t.title)}</button>`).join('')}</details>`:''}</div><span class="goal-status ${overdue(a,today)?'exec-missed':''}">${overdue(a,today)?'Te laat':ACTION_STATES[a.status]}</span>${menu([btn('exec-action-'+a.id,'Bewerken / details','quiet'),btn('exec-archive-'+a.id,a.status==='archived'?'Heropenen':'Archiveren','quiet')])}</div>`;}
-const GROUPS={all:'Alle acties',inbox:'Inbox',today:'Vandaag',week:'Deze week',later:'Later',waiting:'Wachtend',completed:'Afgerond',archived:'Archief'};
+function dateNav(day,today,week=false){
+ const range=weekDays(day);
+ return `<div class="pick-day">
+  ${btn(week?'exec-weekprev':'exec-prev','←','quiet')}
+  <label>${week?dateBE(range[0])+' – '+dateBE(range[6]):day===today?'Vandaag · '+dateBE(day):dateBE(day)}
+   <input aria-label="Kies datum" type="date" id="plan-habit-date" max="${today}" value="${day}">
+  </label>
+  ${(week?range[6]<today:day<today)?btn(week?'exec-weeknext':'exec-next','→','quiet'):''}
+  ${day===today?'':btn('exec-today','Vandaag','text-link')}
+ </div>`;
+}
+export function plannerActions(a,today){
+ if(['completed','archived'].includes(a.status))return '';
+ const tomorrow=addDays(today,1);
+ return `${a.plannedDate===today&&a.status!=='waiting'?'':btn('plan-move-'+today+'-'+a.id,'Vandaag','quiet')}
+ ${a.plannedDate===tomorrow&&a.status!=='waiting'?'':btn('plan-move-'+tomorrow+'-'+a.id,'Morgen','quiet')}
+ ${btn('plan-date-'+a.id,'Andere dag…','quiet')}
+ ${a.plannedDate||a.status!=='inbox'?btn('plan-inbox-'+a.id,a.deadline?'Plandatum wissen':'Naar inbox','quiet'):''}`;
+}
+function actionRow(p,a,today){return `<div class="compact-row action-row" ${domainAccent(a.goalIds)}>${a.status!=='archived'?`<button type="button" class="habit-check check-${a.status==='completed'?'done':'pending'}" data-action="exec-complete-${a.id}" aria-label="${esc((a.status==='completed'?'Heropen ':'Afronden ')+a.title)}">${a.status==='completed'?'✓':'○'}</button>`:''}<div class="row-text"><button class="row-title" type="button" data-action="exec-action-${a.id}">${esc(a.title)}</button><small>${[a.priority!=='none'?PRIORITIES[a.priority]:'',a.plannedDate?dateBE(a.plannedDate):'',a.deadline?'Deadline '+dateBE(a.deadline):''].filter(Boolean).join(' · ')}</small>${a.subtasks.length?`<details class="inline-subtasks" data-ux-key="sub-${a.id}"><summary>${a.subtasks.filter(t=>t.done).length}/${a.subtasks.length} subtaken</summary>${a.subtasks.map(t=>`<button class="subtask ${t.done?'done':''}" type="button" data-action="exec-sub-${a.id}-${t.id}" aria-pressed="${t.done}">${t.done?'☑':'☐'} ${esc(t.title)}</button>`).join('')}</details>`:''}</div><span class="goal-status ${overdue(a,today)?'exec-missed':''}">${overdue(a,today)?'Te laat':a.status==='inbox'&&a.plannedDate?ACTION_STATES.planned:ACTION_STATES[a.status]}</span>${menu([plannerActions(a,today),btn('exec-action-'+a.id,'Bewerken / details','quiet'),btn('exec-archive-'+a.id,a.status==='archived'?'Heropenen':'Archiveren','quiet')])}</div>`;}
+const GROUPS={today:'Vandaag',inbox:'Inbox',week:'Deze week',later:'Later',waiting:'Wachtend',completed:'Afgerond',archived:'Archief',all:'Alles'};
 export function renderActions(p,ui,today=localDate()){
- const a=p.execution.actions.find(x=>x.id===ui.id),base=header('Acties','Maak concrete stappen en plan wanneer je ze uitvoert.');
- if(ui.screen==='edit'){return base+`<article class="panel development-editor">${btn('exec-back','← Naar acties','quiet')}<h2>${a?'Actie bewerken':'Nieuwe actie'}</h2><form id="action-form" data-id="${a?.id??'new'}">${input('Naam','title',a?.title??'','required maxlength="120"')}${area('Notities','notes',a?.notes??'',2000)}${goals(p,a?.goalIds??ui.goalIds??[])}<div class="form-grid">${select('Status','status',ACTION_STATES,a?.status??'inbox')}${select('Prioriteit','priority',PRIORITIES,a?.priority??'none')}${dateInput('Geplande uitvoerdatum','plannedDate',a?.plannedDate)}${dateInput('Deadline','deadline',a?.deadline)}</div>${area('Subtaken (één per regel)','subtasks',a?.subtasks.map(x=>x.title).join('\n')??'',6500)}<div class="actions"><button class="primary">Opslaan</button>${btn('exec-back','Annuleren')}</div></form></article>`;}
- const f=ui.filter??{group:'today'},items=filterActions(p,f,today);return base+`<div class="section-title"><h2>Mijn acties</h2>${btn('exec-action-new','+ Actie','primary')}</div><div class="exec-tabs">${Object.entries(GROUPS).map(([v,t])=>btn('exec-group-'+v,t+' ('+filterActions(p,{group:v},today).length+')',f.group===v?'primary':'secondary')).join('')}</div><form id="action-filter" class="panel"><div class="form-grid">${input('Zoeken','q',f.q??'','maxlength="120"')}${select('Prioriteit','priority',{'':'Alle',...PRIORITIES},f.priority??'')}${select('Doel','goalId',{'':'Alle',...Object.fromEntries(allGoals(p).filter(g=>g.title).map(g=>[g.id,g.number+' '+g.title]))},f.goalId??'')}</div><div class="actions"><button class="secondary">Filteren</button>${btn('exec-filter-reset','Reset')}</div></form><div class="compact-list">${items.map(a=>actionRow(p,a,today)).join('')||'<p class="compact-empty">Geen acties in deze weergave.</p>'}</div>`;
+ const a=p.execution.actions.find(x=>x.id===ui.id),base=header('Acties',ui.screen?'':btn('exec-action-new','+ Actie','primary'));
+ if(ui.screen==='edit'){return base+`<article class="panel development-editor">${btn('exec-back',ui.fromGoal?'← Naar doel':ui.fromPlan?'← Dagplanning':'← Naar acties','quiet')}<h2>${a?'Actie bewerken':'Nieuwe actie'}</h2><form id="action-form" data-id="${a?.id??'new'}">${input('Naam','title',a?.title??'','required maxlength="120"')}${area('Notities','notes',a?.notes??'',2000)}${goals(p,a?.goalIds??ui.goalIds??[])}<div class="form-grid">${select('Status','status',ACTION_STATES,a?.status??'inbox')}${select('Prioriteit','priority',PRIORITIES,a?.priority??'none')}${dateInput('Gepland op','plannedDate',a?.plannedDate)}${dateInput('Deadline','deadline',a?.deadline)}</div>${area('Subtaken (één per regel)','subtasks',a?.subtasks.map(x=>x.title).join('\n')??'',6500)}<div class="actions"><button class="primary">Opslaan</button>${btn('exec-back','Annuleren')}</div></form></article>`;}
+ const f=ui.filter??{group:'today'},items=filterActions(p,f,today);
+ if(['week','later'].includes(f.group)){
+  const date=a=>[a.plannedDate,a.deadline].filter(Boolean).sort()[0];
+  items.sort((a,b)=>date(a).localeCompare(date(b)));
+ }
+ const groups=Object.fromEntries(Object.entries(GROUPS).map(([v,t])=>[v,t+' ('+filterActions(p,{...f,group:v},today).length+')']));
+ const primary=Object.keys(GROUPS).slice(0,3).includes(f.group);
+ return base+`<div class="exec-tabs">${listTabs('exec-group-',groups,f.group,3)}</div>
+ ${primary?'':`<h2 class="compact-heading">${esc(groups[f.group])}</h2>`}
+ <form id="action-filter" class="panel"><div class="form-grid">${input('Zoeken','q',f.q??'','maxlength="120"')}${select('Prioriteit','priority',{'':'Alle',...PRIORITIES},f.priority??'')}${select('Doel','goalId',{'':'Alle',...Object.fromEntries(allGoals(p).filter(g=>g.title).map(g=>[g.id,g.number+' '+g.title]))},f.goalId??'')}</div><div class="actions"><button class="secondary">Filteren</button>${btn('exec-filter-reset','Reset')}</div></form><div class="compact-list">${items.map(a=>actionRow(p,a,today)).join('')||'<p class="compact-empty">Geen acties in deze weergave.</p>'}</div>`;
 }
-export function dailyHabitGroups(p,today=localDate()){
- const {open,optional,done,reached}=habitBuckets(p.execution.habits,today,today);
- const daily=h=>habitModeFor(scheduleAt(h,today)?.frequency)==='day';
- return {open:open.filter(daily),optional,finished:[...done,...reached],done:done.filter(daily)};
+export function renderGoalExecution(p,id){
+ const h=p.execution.habits.filter(x=>x.goalIds.includes(id)),a=p.execution.actions.filter(x=>x.goalIds.includes(id));
+ const active=h.filter(x=>scheduleAt(x,localDate())?.state==='active');
+ const open=a.filter(x=>!['completed','archived'].includes(x.status));
+ const row=x=>`<div class="plan-row"><button type="button" class="plan-name" data-action="exec-goto-${x.schedules?'habit':'action'}-${x.id}">${esc(x.title)}
+ <small>${x.schedules?esc(scheduleText(scheduleAt(x,localDate()))):ACTION_STATES[x.status]+(x.plannedDate?' · '+dateBE(x.plannedDate):'')}</small></button><span aria-hidden="true">›</span></div>`;
+ const other=[...a.filter(x=>!open.includes(x)),...h.filter(x=>!active.includes(x))];
+ return `<section class="day-section linked-steps">
+  <div class="section-line"><h2>Acties</h2>${btn('exec-new-for-goal-'+id,'+ Actie','text-link')}</div>
+  ${open.map(row).join('')}
+  <div class="section-line"><h2>Gewoontes</h2>${btn('exec-new-habit-for-goal-'+id,'+ Gewoonte','text-link')}</div>
+  ${active.map(row).join('')}
+  <details class="day-fold"><summary>Activiteit en eerdere stappen</summary>${other.map(row).join('')}${goalSummary(p,id)}</details>
+ </section>`;
 }
-export function renderExecutionDaily(p,today=localDate(),quickAction=''){
- const {open,optional,done}=dailyHabitGroups(p,today);
- const periods=Object.entries(frequencies).map(([mode,freq])=>{
-  const items=p.execution.habits.filter(h=>scheduleAt(h,today)?.frequency===freq&&habitRelevant(h,today));
-  if(!items.length)return '';
-  const count=items.filter(h=>periodProgress(h,today,today).status==='done').length;
-  return btn('exec-hmode-'+mode,modes[mode]+' '+count+'/'+items.length,'secondary');
- }).join('');
- const options={ui:{},day:today,today,links:habitIndex(p),dated:true};
- const a=filterActions(p,{group:'today'},today);
- const preview=ordered(open).slice(0,5);
- const extra=open.length-preview.length;
- return `<section class="compact-dashboard">
- <div class="compact-toolbar"><h2>Gewoontes <small>${done.length} gedaan</small></h2>${btn('nav-habits','Alle gewoontes','quiet')}</div>
- <div class="compact-list">
-  ${preview.map(h=>habitRow(h,today,today,options)).join('')||'<p class="compact-empty">Geen openstaande gewoontes voor vandaag.</p>'}
-  ${extra?`<div class="compact-empty">Nog ${extra} open</div>`:''}
-  ${habitSection('home-optional','Vrijblijvend',optional,false,options)}
-  ${periods?`<div class="home-periods"><small>Doelen behaald</small>${periods}</div>`:''}
-  ${habitSection('home-done','Gedaan',done,false,options)}
- </div><div class="compact-toolbar"><h2>Acties <small>${a.length>3?'3 van '+a.length:a.length}</small></h2>${btn('nav-actions','Alle acties','quiet')}</div>${quickAction}<div class="compact-list">${a.slice(0,3).map(x=>actionRow(p,x,today)).join('')||'<p class="compact-empty">Geen openstaande acties voor vandaag.</p>'}</div></section>`;}
-export function renderGoalExecution(p,id){const h=p.execution.habits.filter(x=>x.goalIds.includes(id)),a=p.execution.actions.filter(x=>x.goalIds.includes(id));return goalSummary(p,id)+`<article class="panel"><h2>Gewoontes & acties</h2><p>${h.length} gekoppelde gewoontes · ${a.length} gekoppelde acties</p>${h.map(x=>`<p>${esc(x.title)} · ${btn('exec-goto-habit-'+x.id,'Bekijk','quiet')}</p>`).join('')}${a.map(x=>`<p>${esc(x.title)} · ${ACTION_STATES[x.status]} · ${btn('exec-goto-action-'+x.id,'Bekijk','quiet')}</p>`).join('')}<div class="actions">${btn('exec-new-for-goal-'+id,'+ Actie','primary')}${btn('exec-new-habit-for-goal-'+id,'+ Gewoonte')}</div></article>`;}
