@@ -121,7 +121,7 @@ export function timeline(p,day,today,clockNow=new Date(),first=false){
  }).join('');
  const start=previous?Math.max(previous,earliest):suggestStart(p,day,clockNow);
  return `<section class="time-section" data-timeline="${day}">
- <div class="section-line"><h2>Dagplanning</h2>${current?plus(day):''}</div>
+ <div class="section-line"><h2>Tijdlijn</h2>${current?plus(day):''}</div>
  <div class="time-load">${load.total?duration(load.total)+' gepland':''} ${warning(load)} ${day===today?btn('rt-budget',p.execution.available!=null?'Budget '+duration(p.execution.available):'Dagbudget'):''}</div>
  ${eventList(dates)}
  ${rows}
@@ -165,7 +165,7 @@ function week(p,start,today,dates){
  const l=loads[i];
  return `<section class="week-column ${day===today?'today':''}" ${day>=today?'data-drop="'+day+'"':''}>
  ${btn('cal-day-'+day,names[i]+' '+Number(day.slice(8)),'date-btn')}
- <small>${l.total?duration(l.total):'—'}${l.habits.length?' · '+l.habits.length+' gew.':''}</small>
+ <small>${[l.total?duration(l.total):'',l.habits.length?l.habits.length+(l.habits.length===1?' gewoonte':' gewoontes'):''].filter(Boolean).join(' · ')}</small>
  ${warning(l)}${eventList(dates.filter(e=>e.date===day))}
  ${l.tasks.map(a=>block(a,day,today)).join('')}
  ${day>=today?plus(day,'＋'):''}</section>`;
@@ -204,7 +204,7 @@ export function calendar(p,ui,today=localDate()){
  const {start,end,label}=period(day,mode);
  const dates=events(p).filter(e=>e.date>=start&&e.date<=end);
  return `<div class="calendar"><div class="day-heading"><h1>Planning</h1>${plus(day<today?today:day,'+ Actie')}</div>
- <div class="cal-ranges">${Object.entries(ranges).map(([v,t])=>btn('cal-range-'+v,t,'range-tab','aria-pressed="'+(mode===v)+'"')).join('')}</div>
+ <div class="cal-ranges">${btn('cal-day-'+day,'Dag','range-tab')}${Object.entries(ranges).map(([v,t])=>btn('cal-range-'+v,t,'range-tab','aria-pressed="'+(mode===v)+'"')).join('')}</div>
  <div class="cal-toolbar">${btn('cal-prev','‹','secondary','aria-label="Vorige periode"')}<strong>${label}</strong>${btn('cal-next','›','secondary','aria-label="Volgende periode"')}${btn('cal-now','Vandaag')}</div>
  ${mode==='week'?week(p,start,today,dates):mode==='month'?month(p,start,end,today,dates):horizon(p,start,end,today,dates)}
  ${mode==='month'&&dates.length?`<h2>Streefdatums en deadlines</h2>${dates.map(x=>btn(x.action,dateBE(x.date)+' · '+x.title,'cal-event')).join('')}`:''}</div>`;

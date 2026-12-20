@@ -1,6 +1,6 @@
 import {calendar,timeline,period,editBlock,bindMoves,place,swap,finish} from './calendar.js';
 import {PARTS,LEVELS,sessions} from './execution.js';
-import {renderPlanner,captureAction,planAction} from './planner.js';
+import {renderPlanner,renderToday,captureAction,planAction} from './planner.js';
 import {focusView,todayList,queue,completeRoutine,moveHabit,updateMany,opt} from './routines.js';
 import {enhanceCycleEditor} from './cycle-editor.js';
 import {refreshGoalPickers} from './goal-picker.js';
@@ -61,7 +61,11 @@ function render(){
  if(executionUI.lightDay!==localDate())executionUI.light=false;
  const label=mode==='demo'?'Lokale demo':status;const navHTML=desktopNav(view,icon);
  let content='';
- if(view==='home')content=executionUI.focus?focusView(profile,executionUI.focus):renderPlanner(profile,executionUI,quickActionDraft,localDate(),icon);
+ if(view==='home'){
+  if(executionUI.focus)content=focusView(profile,executionUI.focus);
+  else if(executionUI.fullDay||executionUI.plannerDay)content=renderPlanner(profile,executionUI,quickActionDraft,localDate(),icon);
+  else content=renderToday(profile,executionUI,quickActionDraft,new Date(),icon);
+ }
  if(view==='calendar')content=calendar(profile,executionUI);
  if(view==='more')content=renderMore(icon);
  if(view==='search'){searchRows=searchIndex(profile,searchUI);content=renderSearch(searchRows,searchUI);}
@@ -154,7 +158,7 @@ function calAction(action){
  if(cmd==='day'||cmd==='week'){
   if(quickActionDraft.trim()&&draftDay!==value&&!confirm('Niet-opgeslagen actie verwerpen?'))return;
   if(draftDay!==value)quickActionDraft='';
-  if(cmd==='day'){view='home';ui.plannerDay=value===today?null:value;}
+  if(cmd==='day'){view='home';ui.fullDay=true;ui.plannerDay=value===today?null:value;}
   else{view='calendar';ui.anchor=value;ui.span='week';}
  }else if(cmd==='review'){
   view='reflections';reflectionUI={screen:'edit',type:'weekly',date:value,id:'new'};
@@ -167,7 +171,9 @@ function calAction(action){
 
 function plannerAction(action){
  const today=localDate(),ui=executionUI;
- if(action.startsWith('plan-day-')){
+ if(action==='plan-expand'){
+  ui.fullDay=true;
+ }else if(action.startsWith('plan-day-')){
   if((ui.plannerDay||today)===action.slice(9))return;
   if(quickActionDraft.trim()&&!confirm('Niet-opgeslagen actie verwerpen?'))return;
   quickActionDraft='';
@@ -212,6 +218,7 @@ function plannerAction(action){
  }else return;
  notice='';render();
  if(!action.startsWith('plan-range-'))window.scrollTo(0,0);
+ if(action==='plan-expand')root.querySelector('#main-content')?.focus({preventScroll:true});
 }
 // The inverse changes a single item. A render, lock or newer operation invalidates the shortcut.
 async function quickSave(label,change,undo){
@@ -437,6 +444,10 @@ function applyHabitSearch(){
  const result=root.querySelector('#habit-results');
  if(!result)return;
  const q=(executionUI.habitQuery??'').toLocaleLowerCase().trim();
+ const ui=executionUI;
+ const filtered=q||ui.domain||(ui.hideDone&&root.querySelector('#habit-hide-done'))||
+  (ui.habitMode==='all'&&(ui.managePeriod||ui.manageStatus));
+ for(const item of root.querySelectorAll('.filter-habits .filter-state,.filter-habits [data-action="rt-reset"]'))item.hidden=!filtered;
  let count=0;
  for(const row of root.querySelectorAll('[data-habit-row]')){
   row.hidden=!row.dataset.name.toLocaleLowerCase().includes(q);
@@ -592,6 +603,18 @@ if(configured){busy=true;render();import('./cloud.js').then(m=>m.connectCloud(co
 // interrupting a keyboard user, pointer drag or open dialog.
 function refreshTimeline(){
  if(document.hidden||busy||!profile||view!=='home'||executionUI.focus)return;
+ const overview=root.querySelector('[data-today]');
+ if(overview){
+  if(overview.matches(':focus-within,:active')||root.querySelector('dialog[open]'))return;
+  const now=new Date();
+  if(overview.dataset.today!==localDate(now)){
+   if(!quickActionDraft.trim())render();
+   return;
+  }
+  // Update only on a change of time block, keeping disclosure state intact.
+  if(Number(overview.dataset.nextChange)<=now.getHours()*60+now.getMinutes())render();
+  return;
+ }
  const section=root.querySelector('[data-timeline]');
  if(!section||section.matches(':focus-within,:active')||root.querySelector('dialog[open],.drop-here'))return;
  const today=localDate();

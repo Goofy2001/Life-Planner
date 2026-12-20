@@ -1,4 +1,4 @@
-import {timeline,grip} from './calendar.js';
+import {timeline,grip,clock} from './calendar.js';
 // Read-only views of the vault. A plan uses existing action dates and habit schedules.
 import {addDays,localDate,filterActions,editAction,habitDay,habitRelevant,nowPart,
   periodProgress,PERIODS,plannedAt,scheduleAt,PARTS,overdue} from './execution.js';
@@ -131,10 +131,10 @@ function taskRow(a,day,today,goals){
   ${done?'':`<details class="row-menu"><summary aria-label="Plan ${esc(a.title)}">⋯</summary><div class="row-menu-items">${button('cal-edit-'+a.id,'Tijd en dagprioriteit','quiet')}${plannerActions(a,today)}${button('exec-goto-action-'+a.id,'Bewerken','quiet')}</div></details>`}
  </div>`;
 }
-function captureForm(day,today,draft=''){
+function captureForm(day,today,draft='',placeholder=''){
  const label=day===today?'Actie voor vandaag':'Actie voor '+shortDate(day);
  return `<form id="quick-action-form" data-day="${day}" class="line-capture">
-  <input aria-label="${label}" name="title" placeholder="${label}…" autocomplete="off" maxlength="120" required value="${esc(draft)}">
+  <input aria-label="${label}" name="title" placeholder="${placeholder||label}…" autocomplete="off" maxlength="120" required value="${esc(draft)}">
   <button class="add-line" type="submit" aria-label="Actie toevoegen">+</button></form>`;
 }
 function taskList(p,plan,day,today,draft,goals){
@@ -260,7 +260,7 @@ export function renderPlanner(p,ui={},draft='',today=localDate(),icon=()=> ''){
  const current=day===today,light=current&&ui.light;
  const plan=agenda(p,day,today,light);
  const links=goalSteps(p,today),goals=new Map(links.map(({g})=>[g.id,g.title]));
- const title=current?'Vandaag':day===addDays(today,-1)?'Gisteren':day===addDays(today,1)?'Morgen':dateBE(day);
+ const title=current?'Dagplanning':day===addDays(today,-1)?'Gisteren':day===addDays(today,1)?'Morgen':dateBE(day);
  const hasSteps=plan.tasks.length||plan.fixed.length||plan.periods.some(x=>x.available&&x.pr.status!=='done'&&['quota','partial'].includes(x.r.status));
  const habits=habitList(p,plan,ui,day,today,goals);
  const periods=targets(plan,day,today,ui);
@@ -270,14 +270,119 @@ export function renderPlanner(p,ui={},draft='',today=localDate(),icon=()=> ''){
  const tasks=taskList(p,{...plan,tasks:plan.tasks.filter(withoutTime),completed:plan.completed.filter(withoutTime)},day,today,draft,goals);
 
  return `<div class="planner">
+ ${button('nav-home','← Vandaag','text-link day-back')}
  <div class="day-heading"><div><h1>${title}</h1><p>${fullDate(day)}${title===dateBE(day)?'':' '+day.slice(0,4)}</p></div>
  <div class="day-buttons">${button('cal-week-'+day,'Week','secondary')}${!current?button('plan-day-'+today,'Naar vandaag','secondary'):hasSteps?`<button type="button" class="${priority?'secondary':'primary'}" data-action="rt-focus">${icon('play')} ${priority?'Focuslijst':'Start focus'}</button>`:''}</div></div>
  ${strip(p,day,today,light)}
- ${!first&&(habits||periods)?`<nav class="day-jumps" aria-label="Snel naar">
-   ${button('cal-jump-time','Dagplanning','cal-link')}${button('cal-jump-tasks','Acties','cal-link')}${button('cal-jump-habits','Gewoontes','cal-link')}
+ ${plan.tasks.length+plan.fixed.length+plan.periods.length>6&&(habits||periods)?`<nav class="day-jumps" aria-label="Snel naar">
+   ${button('cal-jump-time','Tijdlijn','cal-link')}${button('cal-jump-tasks','Acties','cal-link')}${button('cal-jump-habits','Gewoontes','cal-link')}
  </nav>`:''}
  <div class="day-layout ${day>today?'future-plan':''}">
   <div class="day-main">${timeline(p,day,today,new Date(),first)}${tasks}${current?writing(p,today):''}</div>
   <div class="day-side">${habits}${periods}${first?`<section class="day-section first-goal"><h2>Doelen</h2><p>Waar wil je naartoe werken?</p>${button('nav-goals','Naar doelen →')}</section>`:''}${current?direction(p,today,links):''}</div>
  </div></div>`;
+}
+
+// The landing page is a short working list. Editing the schedule stays in renderPlanner.
+function landscape(){
+ return `<svg class="horizon" aria-hidden="true" focusable="false" viewBox="0 0 420 224" preserveAspectRatio="xMaxYMax meet">
+ <defs>
+  <linearGradient id="ridge" x1="0" x2="1"><stop stop-color="#dfd7f9"/><stop offset="1" stop-color="#a595de"/></linearGradient>
+  <linearGradient id="water" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff3df"/><stop offset="1" stop-color="#b9abe8"/></linearGradient>
+  <path id="fir" d="M0 0l-4 14 2-1-5 11 3-1-6 13 4-2-7 14 11-2v7h4v-7l10 2-6-14 4 2-6-13 3 1-5-11 2 1z"/>
+ </defs>
+ <circle cx="288" cy="93" r="48" fill="#fff5df"/>
+ <path d="M32 175Q124 129 154 126T213 98Q226 88 246 100L307 133L420 74V224H32Z" fill="#ded6f7"/>
+ <path d="M76 171Q170 171 217 138T278 117Q294 120 310 110L365 78Q381 66 420 67V224H76Z" fill="url(#ridge)"/>
+ <path d="M94 174L179 143Q204 133 244 146L303 164H98ZM290 164Q326 147 347 134T420 112V171Z" fill="#9481cf"/>
+ <path d="M124 162H420V224H85Z" fill="url(#water)"/>
+ <path d="M261 166h39m-49 5h37m-15 6h28m-48 5h22m-44 8h29" stroke="#fff9ef" stroke-width="2" stroke-linecap="round"/>
+ <path d="M0 177C65 167 91 143 149 157S188 174 243 177C195 187 168 183 151 191L52 224H0Z" fill="#ac9cdd"/>
+ <path d="M420 139Q382 148 343 174L308 183Q335 187 361 195L420 197Z" fill="#7661b7"/>
+ <g fill="#624ba3"><use href="#fir" transform="translate(397 112) scale(1.3)"/><use href="#fir" transform="translate(377 138) scale(.8)"/><use href="#fir" transform="translate(362 146) scale(.65)"/></g>
+ <path d="M0 171Q97 153 153 192T284 224H0Z" fill="#8973c6"/>
+ <path d="M134 224C213 208 253 219 321 194Q389 177 420 145V224Z" fill="#5a449e"/>
+ <g fill="#493481"><use href="#fir" transform="translate(406 116) scale(2.2)"/><use href="#fir" transform="translate(382 148) scale(1.55)"/><use href="#fir" transform="translate(356 167) scale(1.23)"/><use href="#fir" transform="translate(322 189) scale(.75)"/></g>
+ <path d="M174 70q6-2 12 4 2-8 9-10m4 18q4-1 8 3 1-6 6-7m8-28q4-1 8 3 1-5 6-7" fill="none" stroke="#7965ad" stroke-width="1.7" stroke-linecap="round"/>
+ </svg>`;
+}
+
+const scheduled=(a,day)=>a.plannedDate===day&&a.slot?.start!=null;
+const starred=(a,day)=>a.plannedDate===day&&a.slot?.star;
+
+export function todayOrder(tasks,day,minute){
+ // Keep the existing priority/deadline order for ties. Never reschedule stored actions.
+ const rank=a=>{
+  if(starred(a,day))return 0;
+  if(scheduled(a,day)&&a.slot.start<=minute&&minute<a.slot.start+a.slot.minutes)return 1;
+  if(overdue(a,day))return 2;
+  if(scheduled(a,day))return a.slot.start>=minute?4:3;
+  return 5;
+ };
+ return tasks.slice().sort((a,b)=>rank(a)-rank(b)||(scheduled(a,day)&&scheduled(b,day)?a.slot.start-b.slot.start:0));
+}
+
+function timing(a,day){
+ return [
+  scheduled(a,day)?clock(a.slot.start)+' – '+clock(a.slot.start+a.slot.minutes):'',
+  overdue(a,day)?'Te laat · '+shortDate(a.deadline).replace('-','‑'):a.deadline===day?'Vandaag afmaken':'',
+  a.plannedDate>day?'Gepland '+shortDate(a.plannedDate):''
+ ].filter(Boolean).join(' · ');
+}
+
+function todayTask(a,day){
+ const done=a.status==='completed';
+ const detail=done?'':timing(a,day);
+ return `<div class="plan-row${done?' is-done':''}">
+  ${button('exec-complete-'+a.id,done?'✓':'','task-box'+(done?' marked':''),`aria-label="${done?'Heropen':'Voltooi'} ${esc(a.title)}"`)}
+  <button type="button" class="plan-name" data-action="${done&&!a.slot?'exec-goto-action-':'cal-edit-'}${a.id}">${esc(a.title)}
+  ${detail?`<small class="${overdue(a,day)?'late':''}">${esc(detail)}</small>`:''}</button>
+ </div>`;
+}
+
+function spotlight(a,day,minute,icon){
+ const live=scheduled(a,day)&&a.slot.start<=minute&&minute<a.slot.start+a.slot.minutes;
+ const label=starred(a,day)?'Dagprioriteit':live?'Nu bezig':scheduled(a,day)&&a.slot.start>minute?'Straks':'Eerstvolgende actie';
+ const info=timing(a,day);
+ return `<section class="spotlight" aria-labelledby="lead-title">
+ ${landscape()}
+ <div class="lead-copy">
+ <span class="lead-label">${label}</span>
+ <h2 id="lead-title"><button type="button" data-action="cal-edit-${a.id}"><span>${esc(a.title)}</span></button></h2>
+ ${info?`<p class="${overdue(a,day)?'late':''}">${esc(info)}</p>`:''}
+ <div class="lead-buttons">
+ <button class="primary" type="button" data-action="rt-priority-${a.id}">${icon('play')}Start focus</button>
+ ${button('exec-complete-'+a.id,'Afronden','quiet')}
+ </div></div></section>`;
+}
+
+export function renderToday(p,ui={},draft='',now=new Date(),icon=()=> ''){
+ const day=localDate(now),minute=now.getHours()*60+now.getMinutes();
+ const plan=agenda(p,day,day,ui.light);
+ const [lead,...rest]=todayOrder(plan.tasks,day,minute);
+ const done=plan.completed.length+plan.finished.length;
+ const goals=new Map(allGoals(p).map(g=>[g.id,g.title]));
+ const habit=h=>dailyHabit(h,day,day,goals);
+ const first=!p.execution.habits.length&&!p.execution.actions.length;
+ const changes=plan.tasks.filter(a=>scheduled(a,day)).flatMap(a=>[a.slot.start,a.slot.start+a.slot.minutes]);
+ const nextChange=Math.min(1440,...changes.filter(m=>m>minute));
+ const pending=plan.periods.filter(x=>x.available&&x.pr.status!=='done'&&['quota','partial'].includes(x.r.status));
+ const habitRows=[...plan.fixed,...pending.map(x=>x.h)];
+ const copy=habitRows.length?'Tijd voor je gewoontes':done?'Je daglijst is af':'Wat wil je vandaag doen?';
+ const intro=`<section class="spotlight empty-lead">${landscape()}<div class="lead-copy">
+ <h2 id="lead-title">${copy}</h2>
+ ${habitRows.length?button('rt-focus','Start focus','primary'):done?button('quick-reflection','Dagreflectie','primary'):captureForm(day,day,draft,first?'Je eerste actie':'Nieuwe actie')}
+ </div></section>`;
+ return `<div class="today-page" data-today="${day}" data-next-change="${nextChange}">
+ <div class="today-head"><div><h1>Vandaag</h1><p>${fullDate(day)}</p></div>
+ <button type="button" data-action="plan-expand" class="open-plan">${icon('calendar')}Dagplanning</button></div>
+ ${lead?spotlight(lead,day,minute,icon):intro}
+ ${rest.length?`<section class="today-list"><h2>Verder vandaag ${counter(rest.length)}</h2>
+ ${capped('tasks-'+day,rest,3,a=>todayTask(a,day))}</section>`:''}
+ ${lead||habitRows.length||done?captureForm(day,day,draft):''}
+ ${habitRows.length||ui.light?`<section class="today-list"><div class="section-line"><h2>Gewoontes</h2>
+ ${ui.light?button('rt-light','Toon alles'):''}</div>${capped('fixed-'+day,habitRows,3,habit)}</section>`:''}
+ ${done?`<details class="today-done day-fold" data-ux-key="today-done-${day}"><summary>Afgerond · ${done}</summary>
+ ${plan.completed.map(a=>todayTask(a,day)).join('')}${plan.finished.map(habit).join('')}</details>`:''}
+ </div>`;
 }

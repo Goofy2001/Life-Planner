@@ -19,8 +19,9 @@ Open daarna de bestaande app met internet. Tik rechtsboven op je profiel en ga n
 
 De tijdlijn en het weekbord zijn geïnspireerd op [Claude Life Planner](https://github.com/Kimiollie/claude-life-planner). Alle functies werken in Life Tracker zonder een extra account of AI-dienst.
 
-- **Vandaag** toont de dagplanning. Kies **+ Tijdblok** voor een nieuwe actie of selecteer een actie uit de inbox. De app stelt een vrij halfuur voor. Je kunt één dagprioriteit kiezen. Kies **Zonder tijdstip** om de starttijd te wissen.
-- **Start focus** op je dagprioriteit opent alleen die actie. **Focuslijst** begint bij je dagprioriteit en gaat daarna door met de andere acties en gewoontes. Zonder dagprioriteit start je de lijst met **Start focus**.
+- **Vandaag** zet één actie voorop. Typ je eerste actie direct in het veld en druk op Enter of op **+**. Je eigen dagprioriteit gaat voor, daarna een lopend tijdblok en vervolgens achterstallig werk. Tik op de titel om de planning aan te passen.
+- **Vandaag → Dagplanning** toont de volledige dag. Kies **+ Tijdblok** voor een nieuwe actie of selecteer een actie uit de inbox. De app stelt een vrij halfuur voor. Je kunt één dagprioriteit kiezen. Kies **Zonder tijdstip** om de starttijd te wissen.
+- **Start focus** op de uitgelichte actie opent alleen die actie. **Focuslijst** in de dagplanning begint bij je dagprioriteit en gaat daarna door met de andere acties en gewoontes. Zonder dagprioriteit start je de lijst met **Start focus**.
 - **Verplaatsen** kan met de greep links van de actie. Sleep naar een dag, een vrij moment of de inbox. Sleep een geplande actie op een ander gepland blok om de startmomenten om te wisselen. Een deadline blijft staan. Met **Ongedaan maken** draai je de laatste wijziging meteen terug.
 - **Aanpassen** kan ook door op een blok of de greep te tikken. Kies eventueel **Schuif overlappende blokken door**. Er wordt niets doorgeschoven voorbij middernacht of over een afgerond blok.
 - **Dagbudget** stelt de beschikbare minuten per dag in. Laat het veld leeg om het budget te wissen. De app vergelijkt je beschikbare minuten met geplande acties met een duur en vaste gewoontes met een tijdsinschatting. De app meldt overlap en overschrijdingen. Bij afvinken op de geplande dag schat de app de duur vanaf de starttijd. Tik op het afgeronde blok om de duur te corrigeren of te wissen.
@@ -29,13 +30,13 @@ De tijdlijn en het weekbord zijn geïnspireerd op [Claude Life Planner](https://
 
 ## In het dagelijks gebruik
 
-- **Vandaag** toont eerst vijf open gewoontes en vier open acties zonder tijdsblok. Klap de rest open als je ze nodig hebt. Tik op het rondje voor een gewoonte of op het vierkantje voor een actie. Met **Ongedaan maken** kun je een verkeerde tik meteen herstellen. Tik op de naam voor een hoeveelheid of notitie.
-- **Weekplanning** werkt via de datums bovenaan. Kies gisteren om een vergeten gewoonte in te vullen of morgen om een actie te plannen. De pijlen springen een week. De streepjes tellen ingeplande daggewoontes en acties. Vrijblijvende gewoontes en periodedoelen tellen afzonderlijk.
+- **Vandaag** toont onder de uitgelichte actie maximaal drie andere acties en drie gewoontes. Klap de rest open als je ze nodig hebt. Tik op het rondje voor een gewoonte of op het vierkantje voor een actie. Met **Ongedaan maken** kun je een verkeerde tik meteen herstellen. Tik op de naam voor een hoeveelheid of notitie.
+- **Weekplanning** werkt via de datums bovenaan de dagplanning. Kies gisteren om een vergeten gewoonte in te vullen of morgen om een actie te plannen. De pijlen springen een week. De streepjes tellen ingeplande daggewoontes en acties. Vrijblijvende gewoontes en periodedoelen tellen afzonderlijk.
 - **Alleen essentieel** beperkt de zichtbare gewoontes en de focuslijst tot je essentiële gewoontes. Acties blijven staan. Stel bij een gewoonte de prioriteit, duur, het dagdeel en eventueel een routine in. De tijd bij Gewoontes is de som van de ingestelde minuten van open daggewoontes.
 - **Gewoontes** heeft aparte lijsten voor dag, week, maand en kwartaal. Via **Meer** op een telefoon vind je de matrix, het beheer en statistieken. Zoek op naam, routine of gekoppeld doel. In Beheer kun je meerdere gewoontes tegelijk aanpassen.
 - **Acties** zonder datum verschijnen in de inbox. Met **⋯** kies je vandaag, morgen of een andere datum. Een verstreken deadline blijft zichtbaar, ook als je de uitvoering verplaatst.
-- **Doelen → Zonder stap** toont actieve doelen zonder open actie of actieve gewoonte. Met **+ Actie** leg je direct vast wat je gaat doen en wanneer. Een nieuw doel krijgt de eerste vrije plaats in het gekozen domein. Via **Mandala** kies je zelf het vak.
-- **90 dagen** verbindt je geselecteerde doelen met acties en gewoontes. Op de laatste dag van een cyclusweek kun je vanuit Vandaag evalueren. Op zondag vind je daar ook je weekreflectie.
+- **Doelen → Zonder stap** toont actieve doelen zonder open actie of actieve gewoonte. Met **+ Actie** leg je direct vast wat je gaat doen en wanneer. Een nieuw doel krijgt de eerste vrije plaats in het gekozen domein. Via **Doelen → Meer → Mandala** kies je zelf het vak.
+- **90 dagen** verbindt je geselecteerde doelen met acties en gewoontes. Op de laatste dag van een cyclusweek kun je vanuit de dagplanning evalueren. Op zondag vind je daar ook je weekreflectie.
 - Via **Ctrl+K** of **⌘K** zoek je in je ontgrendelde kluis. Privéteksten en gearchiveerde items kun je afzonderlijk opnemen in de resultaten.
 
 Oudere functies en wijzigingen staan in [CHANGELOG.md](CHANGELOG.md).

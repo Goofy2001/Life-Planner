@@ -5,7 +5,7 @@ import {addDays,editAction,editHabit,logHabit,defaultSchedule,actionGroup} from 
 import {editMandalaItem,setGoalStatus} from '../src/goals.js';
 import {renderGoals} from '../src/goals-view.js';
 import {renderActions,renderHabits} from '../src/execution-view.js';
-import {agenda,captureAction,planAction,weekSummary,goalSteps,renderPlanner} from '../src/planner.js';
+import {agenda,captureAction,planAction,weekSummary,goalSteps,renderPlanner,renderToday,todayOrder} from '../src/planner.js';
 import {sampleProfile} from '../src/sample.js';
 
 const today='2026-12-19',yesterday=addDays(today,-1),tomorrow=addDays(today,1);
@@ -171,4 +171,48 @@ test('planner, actions, and goal rows escape titles, notes, routine names and dr
   assert.doesNotMatch(html,/<img/);
   assert.match(html,/&lt;img/);
  }
+});
+
+const overview=(p,draft='')=>renderToday(p,{},draft,new Date(today+'T12:00:00'));
+
+test('a fresh day offers a single first action and direct access to day planning',()=>{
+ const html=overview(defaultProfile());
+ assert.match(html,/Je eerste actie/);
+ assert.equal(overview(defaultProfile(),'Eerste concept').match(/id="quick-action-form"/g).length,1);
+ assert.match(html,/data-action="plan-expand"/);
+ assert.doesNotMatch(html,/rt-focus|Afgerond ·|day-jumps|data-timeline|undefined|NaN/);
+});
+
+test('today prioritizes a chosen star, a running block and missed deadlines without changing saved order',()=>{
+ const task=(id,start=null,star=false)=>({id,plannedDate:today,slot:{start,minutes:30,star}});
+ const items=[task('later',850),task('untimed'),task('earlier',780),task('current',710),
+  task('missed',540),{...task('expired'),deadline:yesterday},task('star',900,true)];
+ const before=structuredClone(items);
+ assert.deepEqual(todayOrder(items,today,720).map(a=>a.id),['star','current','expired','missed','earlier','later','untimed']);
+ assert.deepEqual(items,before);
+ assert.equal(todayOrder(items.slice(0,-1),today,740)[0].id,'expired');
+});
+
+test('today limits visible rows, keeps drafts and escapes titles, while preserving all remaining tasks',()=>{
+ let p=defaultProfile();
+ for(let i=1;i<=6;i++)p=captureAction(p,'Taak <'+i+'>',today,'',today);
+ for(let i=1;i<=4;i++)p=habit(p,'Stap '+i);
+ const html=overview(p,'a"b');
+ assert.match(html,/value="a&quot;b"/);
+ assert.match(html,/Nog 2 acties/);
+ assert.match(html,/Nog 1 gewoonte/);
+ assert.equal(html.split('<details')[0].match(/class="task-box"/g).length,3);
+ assert.equal(html.match(/data-action="exec-complete-/g).length,6);
+ assert.match(html,/Taak &lt;1&gt;/);
+ assert.doesNotMatch(html,/Taak <1>|data-timeline/);
+});
+
+test('a completed action moves under a closed disclosure and leaves a reflection entry point',()=>{
+ const p=captureAction(defaultProfile(),'Gereed',today,'',today);
+ const a=inspect(p);
+ const html=overview(editAction(p,a.id,{...a,status:'completed'},at));
+ assert.match(html,/quick-reflection/);
+ assert.match(html,/Afgerond · 1/);
+ assert.match(html,/aria-label="Heropen Gereed"/);
+ assert.doesNotMatch(html,/rt-priority-|<details[^>]+ open/);
 });

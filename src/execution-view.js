@@ -215,13 +215,16 @@ export function renderHabits(p,ui,today=localDate()){
  ${mode==='all'||mode==='matrix'?`<h2 class="compact-heading">${modes[mode]}</h2>`:''}
  <div class="habit-tools">
  ${mode==='all'?'':frequency?periodNav(frequency,day,today):dateNav(day,today,mode==='matrix')}</div>
+ <details class="ux-disclosure filter-habits" data-ux-key="habit-filters">
+ <summary>Zoeken en filters<span class="filter-state" hidden> · actief</span></summary>
  <div class="habit-filters">
 
   <input id="habit-search" type="search" aria-label="Zoek gewoonte of doel" placeholder="Zoek gewoonte, routine of doel…" value="${esc(ui.habitQuery??'')}">
   <select id="habit-domain" aria-label="Levensdomein">${choices.map(([id,title])=>`<option value="${id}" ${ui.domain===id?'selected':''}>${esc(title)}</option>`).join('')}</select>
   ${mode==='day'||frequency?`<label class="check-label"><input id="habit-hide-done" type="checkbox" ${ui.hideDone?'checked':''}> Verberg voltooid</label>`:''}
  </div>
- ${ui.domain||ui.hideDone||ui.habitQuery||mode==='all'&&(ui.managePeriod||ui.manageStatus)?btn('rt-reset','Wis filters','quiet'):''}
+ <button type="button" class="quiet" data-action="rt-reset" hidden>Wis filters</button>
+ </details>
  <div id="habit-results" role="status" hidden></div>`;
  const body=frequency?periodList(p,ui,day,today,links,frequency)
   :mode==='matrix'?matrix(p,day,today,links,ui.domain)

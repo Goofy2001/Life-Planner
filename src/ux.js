@@ -117,7 +117,7 @@ export function simplifyWorkspace(root,view,previous,domains=[]){
  const main=root.querySelector('#main-content');if(!main)return;
  main.dataset.uxView=view;const doc=main.ownerDocument;
  const forms=Array.from(main.querySelectorAll('form'));
- const screen=forms.find(f=>!f.id.endsWith('-filter')&&f.id!=='quick-action-form')?.id|| (main.querySelector('.development-grid,.compact-list,.matrix-wrap,.journey-timeline')?'list':'other');
+ const screen=main.querySelector('.today-page')?'today':forms.find(f=>!f.id.endsWith('-filter')&&f.id!=='quick-action-form')?.id|| (main.querySelector('.development-grid,.compact-list,.matrix-wrap,.journey-timeline')?'list':'other');
  main.dataset.uxScreen=screen;
  for(const form of forms){if(form.id.endsWith('-filter'))filterBox(form);else setupForm(form);}
  compactCards(main,view);reduceButtons(main,view);
@@ -145,6 +145,8 @@ export function simplifyWorkspace(root,view,previous,domains=[]){
   const stats=main.querySelector('.mandala-summary');if(stats){const d=panel(doc,'Statistieken',view+'-stats');stats.before(d);d.append(stats);}
  }
  for(const [i,d] of Array.from(main.querySelectorAll('.compact-group')).entries())if(!d.dataset.uxKey&&!(view==='habits'&&d.hasAttribute('data-fold')))d.dataset.uxKey='list-group-'+(d.querySelector('summary')?.textContent.replace(/\\s*\\(\\d+\\)$/, '').replace(/\\s+\\d+$/, '')||i);
+ const shortcuts=root.querySelector('.nav-short');
+ if(shortcuts&&previous?.open?.['nav-short'])shortcuts.open=true;
  // Preserve disclosure state within the same screen, including after check-ins.
  if(previous?.view===view&&previous.screen===screen){
   for(const d of root.querySelectorAll('details[data-ux-key]'))if(Object.hasOwn(previous.open,d.dataset.uxKey)&&!d.querySelector('[aria-current="page"]'))d.open=previous.open[d.dataset.uxKey];
