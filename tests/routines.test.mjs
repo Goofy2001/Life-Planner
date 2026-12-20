@@ -31,7 +31,7 @@ test('partial sessions never combine to reach a per-session minimum',()=>{
 test('schema 8 migrates and an encrypted round trip preserves sessions and options',async()=>{
  const old={...defaultProfile(),schema:8};
  const p=validateProfile(old);
- assert.equal(p.schema,9);
+ assert.equal(p.schema,10);
  let next=log(log(make(p,weekly,{routine:'Sport',level:'essential',minutes:15,part:'day',favorite:true}),40),60,1);
  next.execution.available=120;
  const salt=newSalt(),key=await derive('test wachtzin voor routines',salt);

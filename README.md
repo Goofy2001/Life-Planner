@@ -1,26 +1,37 @@
-# Life Tracker 1.9.0-beta.1
+# Life Tracker 2.0.0-beta.1
 
 Life Tracker is een persoonlijke planner voor je gewoontes, acties en langetermijndoelen. Je kunt hem als PWA op je telefoon en computer installeren. Je gegevens blijven in je eigen versleutelde kluis.
 
 ## Bijwerken vanuit GitHub
 
-Maak in **Instellingen → Back-up downloaden** een versleutelde kopie en laat openstaande wijzigingen synchroniseren. Gebruik je bestaande Life-Planner-map op de branch `main` met dezelfde `.env` en hetzelfde Firebase-project. Bij een al geïnstalleerde 1.8.0-beta.12 volstaan deze opdrachten.
+Maak in **Instellingen → Back-up downloaden** een versleutelde kopie en laat openstaande wijzigingen synchroniseren. Gebruik je bestaande Life-Planner-map op de branch `main` met dezelfde `.env` en hetzelfde Firebase-project. Sluit na het synchroniseren alle tabbladen en geïnstalleerde exemplaren van de app.
 
 ```bash
 git pull --ff-only
 npm run deploy
 ```
 
-Git haalt de broncode op. Het tweede commando voert de tests uit, bouwt de app en publiceert naar Firebase. Bij een verse checkout installeer je eerst de pakketten met `npm ci`. Er zijn geen nieuwe afhankelijkheden. In 1.9 blijft het gegevensschema 9. Je hoeft de database niet te wissen of opnieuw te vullen.
+Git haalt de broncode op. Het tweede commando voert de tests uit, bouwt de app en publiceert naar Firebase. Bij een verse checkout installeer je eerst de pakketten met `npm ci`. Er zijn geen nieuwe afhankelijkheden. **Behoud je database.** De app leest schema 1 tot en met 10. Bij de volgende opslag wordt schema 10 gebruikt. Werk alle apparaten bij voordat je verder gaat met invoeren. Oudere versies kunnen schema 10 niet lezen.
 
-Open daarna de bestaande app met internet. Ga naar **Instellingen → Controleer op updates**, kies **Update installeren** als die verschijnt en controleer of je **1.9.0-beta.1** ziet. Sluit zo nodig ook andere open tabbladen met Life Tracker en open de app opnieuw.
+Open daarna de bestaande app met internet. Tik rechtsboven op je profiel en ga naar **Instellingen → Controleer op updates**, kies **Update installeren** als die verschijnt en controleer of je **2.0.0-beta.1** ziet. Sluit zo nodig ook andere open tabbladen met Life Tracker en open de app opnieuw.
+
+## Je planning
+
+De tijdlijn en het weekbord zijn geïnspireerd op [Claude Life Planner](https://github.com/Kimiollie/claude-life-planner). Alle functies werken in Life Tracker zonder een extra account of AI-dienst.
+
+- **Vandaag** toont de dagplanning. Kies **+ Tijdblok** voor een nieuwe actie of selecteer een actie uit de inbox. De app stelt een vrij halfuur voor. Laat Start leeg als alleen de datum vastligt. Je kunt één dagprioriteit kiezen.
+- **Verplaatsen** kan met de greep links van de actie. Sleep naar een dag, een vrij moment of de inbox. Sleep een geplande actie op een ander gepland blok om de startmomenten om te wisselen. Een deadline blijft staan. Met **Ongedaan maken** draai je de laatste wijziging meteen terug.
+- **Aanpassen** kan ook door op een blok of de greep te tikken. Kies eventueel **Schuif overlappende blokken door**. Er wordt niets doorgeschoven voorbij middernacht of over een afgerond blok.
+- **Dagbudget** vergelijkt je beschikbare minuten met geplande acties met een duur en vaste gewoontes met een tijdsinschatting. De app meldt overlap en overschrijdingen. Bij afvinken op de geplande dag schat de app de duur vanaf de starttijd. Tik op het afgeronde blok om de duur te corrigeren of te wissen.
+- **Planning → Agenda** toont de week met acties, gewoontetellingen en deadlines. Tik op een dag om de details te openen. Je kunt voor de gekozen week een reflectie schrijven of de bestaande reflectie openen.
+- **Maand, kwartaal en jaar** tonen acties en streefdatums. Kies een maand of dag om verder in te zoomen. Het kwartaal- en jaaroverzicht toont ook doelen met een streefdatum of gekoppelde acties in die periode.
 
 ## In het dagelijks gebruik
 
-- **Vandaag** toont maximaal vijf open gewoontes en vier open acties per lijst. Klap de rest open als je ze nodig hebt. Tik op het rondje voor een gewoonte of op het vierkantje voor een actie. Met **Ongedaan maken** kun je een verkeerde tik meteen herstellen. Tik op de naam voor een hoeveelheid of notitie.
+- **Vandaag** toont eerst vijf open gewoontes en vier open acties zonder tijdsblok. Klap de rest open als je ze nodig hebt. Tik op het rondje voor een gewoonte of op het vierkantje voor een actie. Met **Ongedaan maken** kun je een verkeerde tik meteen herstellen. Tik op de naam voor een hoeveelheid of notitie.
 - **Weekplanning** werkt via de datums bovenaan. Kies gisteren om een vergeten gewoonte in te vullen of morgen om een actie te plannen. De pijlen springen een week. De streepjes tellen ingeplande daggewoontes en acties. Vrijblijvende gewoontes en periodedoelen tellen afzonderlijk.
-- **Alleen essentieel** beperkt de zichtbare gewoontes en de focuslijst tot je essentiële gewoontes. Acties blijven staan. Stel bij een gewoonte de prioriteit, duur, het dagdeel en eventueel een routine in. De tijd op Vandaag is de som van de ingestelde minuten van open daggewoontes.
-- **Gewoontes** heeft aparte lijsten voor dag, week, maand en kwartaal. Via **Meer** op een telefoon vind je de matrix, het beheer en statistieken. Zoek op naam, routine of gekoppeld doel. In Beheer kun je meerdere gewoontes tegelijk aanpassen.
+- **Alleen essentieel** beperkt de zichtbare gewoontes en de focuslijst tot je essentiële gewoontes. Acties blijven staan. Stel bij een gewoonte de prioriteit, duur, het dagdeel en eventueel een routine in. De tijd bij Gewoontes is de som van de ingestelde minuten van open daggewoontes.
+- **Tracking → Gewoontes** heeft aparte lijsten voor dag, week, maand en kwartaal. Via **Meer** op een telefoon vind je de matrix, het beheer en statistieken. Zoek op naam, routine of gekoppeld doel. In Beheer kun je meerdere gewoontes tegelijk aanpassen.
 - **Acties** zonder datum verschijnen in de inbox. Met **⋯** kies je vandaag, morgen of een andere datum. Een verstreken deadline blijft zichtbaar, ook als je de uitvoering verplaatst.
 - **Doelen → Zonder stap** toont actieve doelen zonder open actie of actieve gewoonte. Met **+ Actie** leg je direct vast wat je gaat doen en wanneer. Een nieuw doel krijgt de eerste vrije plaats in het gekozen domein. Via **Mandala** kies je zelf het vak.
 - **90 dagen** verbindt je geselecteerde doelen met acties en gewoontes. Op de laatste dag van een cyclusweek kun je vanuit Vandaag evalueren. Op zondag vind je daar ook je weekreflectie.
@@ -108,7 +119,7 @@ Houd dezelfde hosting-URL en hetzelfde project-ID. De service worker bewaart de 
 
 | Commando | Wat wordt getest? |
 |---|---|
-| `npm test` | Dagplanning, volgende stappen, grote gewoontelijsten, profielschema, datumnotatie, AES-GCM, verkeerde wachtzin, tampering, back-up, revisiebeslissingen, lokale foto, Mandala, legacy-migratie, doelen, principes, archief, geschiedenis, capaciteit en veilige HTML-weergave, reflecties, periodegrenzen, grote kluis, chunk-integriteit |
+| `npm test` | Tijdblokken, verschuivingen, dagbudget, overstap vanuit schema 9, dagplanning, volgende stappen, grote gewoontelijsten, profielschema, datumnotatie, AES-GCM, verkeerde wachtzin, tampering, back-up, revisiebeslissingen, lokale foto, Mandala, legacy-migratie, doelen, principes, archief, geschiedenis, capaciteit en veilige HTML-weergave, reflecties, periodegrenzen, grote kluis, chunk-integriteit |
 | `npm run test:smoke` | HTTP demo, manifest, complete precache, blokkeren van privébestanden (poort 4180 moet vrij zijn) |
 | `npm run test:rules` | Toegang eigenaar, afwijzing andere gebruikers/anonymous/non-Google, veldvalidatie, revisies, verboden collecties/lijsten/delete, migratie naar format 2, delen, downgrade en verkleinen |
 | `npm run build` | Bundeling met Vite en genereren service worker |

@@ -1,3 +1,11 @@
+# 2.0.0-beta.1 · 20-12-2026
+
+- De dagplanning toont tijdsblokken, vrije momenten, een dagprioriteit en het totale tijdsbudget. De duur na afronden kan je corrigeren.
+- Sleep acties om ze te verplaatsen of om te wisselen. Via het formulier kan je ook zonder slepen een datum en tijd kiezen.
+- Planning bevat een weekbord met inbox, een maandkalender, kwartaal- en jaaroverzichten en een koppeling met weekreflecties.
+- Vijf hoofdrubrieken en een profielmenu geven toegang tot de bestaande modules.
+- De kluis leest eerdere schema’s en schrijft schema 10. Synchroniseer en maak een back-up vóór de update. Werk alle apparaten bij voordat je gegevens wijzigt.
+
 # 1.9.0-beta.1 · 19-12-2026
 
 - De dagplanning combineert open gewoontes, acties en periodedoelen. Via de weekstrook kun je terugblikken en vooruitplannen.
