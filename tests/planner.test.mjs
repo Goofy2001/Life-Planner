@@ -216,3 +216,12 @@ test('a completed action moves under a closed disclosure and leaves a reflection
  assert.match(html,/aria-label="Heropen Gereed"/);
  assert.doesNotMatch(html,/rt-priority-|<details[^>]+ open/);
 });
+
+test('today keeps logged period habits accessible for corrections without requiring another check-in',()=>{
+ const p=habit(defaultProfile(),'Fietsen',{frequency:'weekly',metric:'total',quantitative:true,target:50,unit:'km'});
+ const html=overview(check(p,0,today,10));
+ assert.match(html,/Vandaag gedaan · 1/);
+ assert.match(html,/10\/50 km · week/);
+ assert.match(html,/exec-logday-/);
+ assert.doesNotMatch(html,/rt-focus/);
+});

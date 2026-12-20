@@ -343,3 +343,41 @@ button.plan-name:hover,.row-title:hover {color:var(--purple)}
 @media(max-width:760px){
  .undo-line {bottom:calc(76px + env(safe-area-inset-bottom)); gap:9px}
 }
+
+/* Keep the daily editors short and align their primary actions. */
+.simple-editor {max-width:620px;margin:clamp(16px,4vh,44px) auto}
+.simple-editor h1,.goal-detail h1 {font:500 clamp(1.9rem,3vw,2.4rem)/1.15 Georgia,serif;letter-spacing:-.04em}
+.simple-editor h1 {margin-bottom:24px}
+.simple-editor form,#goal-form {gap:18px}
+.simple-editor form>label,.simple-editor fieldset,.simple-editor .actions,#goal-form>label {margin:0}
+.simple-editor form>label input,.simple-editor select,#goal-form>label input {min-height:48px;font-size:1rem}
+.simple-editor .actions button,#goal-form .actions button {min-height:46px}
+.simple-editor .actions .primary {min-width:145px}
+.simple-editor .more-fields,#goal-form .more-fields {margin:0}
+.more-fields[open]>label,.more-fields[open]>.form-grid {margin:14px 0}
+.more-fields>summary,.edit-date summary {color:var(--purple-dark);font-size:.92rem;min-height:44px;cursor:pointer}
+.when {padding:0;border:0;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.when legend {font-size:.92rem;font-weight:560;padding:0 0 8px}
+.when label {margin:0;position:relative;cursor:pointer}
+.when input {position:absolute;width:1px;height:1px;opacity:0}
+.when span {display:grid;place-items:center;min-height:46px;border-radius:10px;font-size:.86rem;background:#f6f5f9;color:#524969}
+.when input:checked+span {box-shadow:inset 0 0 0 1.5px var(--purple);background:#eee9ff;color:var(--purple-dark);font-weight:700}
+.when input:focus-visible+span {outline:3px solid #9682de;outline-offset:2px}
+.simple-editor .edit-date {background:none;border:0;padding:0;margin:-16px 0 0}
+.edit-date summary {padding:10px 0}
+.simple-editor textarea {font:400 1rem/1.6 system-ui;padding:14px}
+.simple-editor .goal-picker {margin:0}
+.goal-edit:has([name=title][value=""])>summary {display:none}
+.goal-detail .motto,.motto-line,.principle-row .row-text strong {color:var(--purple-dark);font:italic 1.1rem/1.45 Georgia,serif;overflow-wrap:anywhere;white-space:pre-wrap}
+.goal-detail .motto {background:#f5f2ff;border-radius:0 12px 12px 0;border-left:3px solid var(--purple);padding:16px;margin:12px 0 22px;font-size:1.28rem}
+.motto-line {display:block;margin:4px 0;font-size:1rem}
+@media(max-width:600px){
+ .simple-editor .actions .primary {flex:1}
+ .when {gap:4px}
+ .when span {font-size:.8rem}
+ .simple-editor .actions {display:flex;flex-direction:row}
+}
+
+.period-row .quota-label {max-width:30%;overflow-wrap:anywhere;white-space:normal;text-align:right;font-size:.81rem}
+.simple-editor .muted {margin-bottom:16px}
+#goal-form textarea[name=principle] {font-size:1rem}

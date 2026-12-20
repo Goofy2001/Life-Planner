@@ -13,7 +13,16 @@ function goalFields(g){if(!g||!own(STATUSES,g.status)||!own(PRIORITIES,g.priorit
 function history(h,fn){if(!Array.isArray(h))throw Error('Ongeldige geschiedenis.');return h.map(x=>({at:stamp(x.at),...fn(x)}));}
 function goalSnapshot(g){return {title:text(g.title,100),description:text(g.description,400),...goalFields(g)};}
 function principleFields(p){if(!p||!goalIds.includes(p.goalId)||typeof p.favorite!=='boolean'||typeof p.archived!=='boolean')throw Error('Ongeldig principe.');const statement=text(p.statement,500).trim();if(!statement)throw Error('Schrijf eerst een principe.');return {goalId:p.goalId,statement,favorite:p.favorite,archived:p.archived};}
-export function validateDevelopment(v,mandala){if(!v||!v.goals||typeof v.goals!=='object'||Array.isArray(v.goals)||!Array.isArray(v.principles))throw Error('Ongeldige ontwikkelingsgegevens.');const goals={};for(const [id,g] of Object.entries(v.goals)){if(!goalIds.includes(id))throw Error('Onbekend doel.');goals[id]={...goalFields(g),history:history(g.history,goalSnapshot)};if(!findGoal(mandala,id).goal.title.trim())throw Error('Doel zonder titel.');}const seen=new Set();const principles=v.principles.map(p=>{if(!p||typeof p.id!=='string'||!/^p-[a-f0-9-]{36}$/.test(p.id)||seen.has(p.id))throw Error('Ongeldige of dubbele principe-ID.');seen.add(p.id);const fields=principleFields(p);if(!findGoal(mandala,fields.goalId).goal.title.trim())throw Error('Principe moet aan een ingevuld doel gekoppeld zijn.');return {id:p.id,...fields,createdAt:stamp(p.createdAt),history:history(p.history,principleFields)};});return {goals,principles};}
+export function validateDevelopment(v,mandala){if(!v||!v.goals||typeof v.goals!=='object'||Array.isArray(v.goals)||!Array.isArray(v.principles))throw Error('Ongeldige ontwikkelingsgegevens.');const goals={};for(const [id,g] of Object.entries(v.goals)){if(!goalIds.includes(id))throw Error('Onbekend doel.');goals[id]={...goalFields(g),history:history(g.history,goalSnapshot)};if(!findGoal(mandala,id).goal.title.trim())throw Error('Doel zonder titel.');}const seen=new Set();const principles=v.principles.map(p=>{if(!p||typeof p.id!=='string'||!/^p-[a-f0-9-]{36}$/.test(p.id)||seen.has(p.id))throw Error('Ongeldige of dubbele principe-ID.');seen.add(p.id);const fields=principleFields(p);if(!findGoal(mandala,fields.goalId).goal.title.trim())throw Error('Principe moet aan een ingevuld doel gekoppeld zijn.');return {id:p.id,...fields,createdAt:stamp(p.createdAt),history:history(p.history,principleFields)};});
+ // Older vaults can contain several statements per goal. Keep every ID and history.
+ const linked=new Set();
+ for(const x of principles.slice().reverse()){
+  if(x.archived)continue;
+  if(linked.has(x.goalId))x.archived=true;
+  linked.add(x.goalId);
+ }
+ return {goals,principles};
+}
 export function findGoal(m,id){const domain=m.domains.find(d=>d.goals.some(g=>g.id===id));if(!domain)throw Error('Onbekend doel.');return {domain,goal:domain.goals.find(g=>g.id===id)};}
 export function goalDetails(p,id){return p.development.goals[id]??{...emptyGoal(),history:[]};}
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -27,6 +36,8 @@ export function editMandalaItem(p,id,title,description,at=new Date().toISOString
 export function setGoalStatus(p,id,status,at){const {goal}=findGoal(p.mandala,id);return editGoal(p,id,{...goalDetails(p,id),...goal,status},at);}
 export function editPrinciple(p,id,values,at=new Date().toISOString()){
  const fields=principleFields(values);if(!findGoal(p.mandala,fields.goalId).goal.title.trim())throw Error('Kies een ingevuld doel.');const old=id?p.development.principles.find(x=>x.id===id):null;if(id&&!old)throw Error('Onbekend principe.');if(old&&same(principleFields(old),fields))return p;
+ if(!fields.archived&&p.development.principles.some(x=>x.id!==id&&!x.archived&&x.goalId===fields.goalId))
+  throw Error('Dit doel heeft al een principe. Pas het aan bij het doel of archiveer het eerst.');
  const next=old?{...old,...fields,history:[...old.history,{at:stamp(at),...principleFields(old)}]}:{id:'p-'+crypto.randomUUID(),...fields,createdAt:stamp(at),history:[]};const principles=old?p.development.principles.map(x=>x.id===id?next:x):[...p.development.principles,next];return {...p,development:{...p.development,principles},updatedAt:at};
 }
 export const allGoals=p=>p.mandala.domains.flatMap((d,i)=>d.goals.map((g,j)=>({...g,...goalDetails(p,g.id),domainId:d.id,domainTitle:d.title||`Domein ${i+1}`,number:`${i+1}.${j+1}`,di:i})));
@@ -34,3 +45,14 @@ const localDay=(now)=>`${now.getFullYear()}-${String(now.getMonth()+1).padStart(
 export function dailyPrinciple(p,now=new Date()){const a=p.development.principles.filter(x=>!x.archived&&goalDetails(p,x.goalId).status!=='archived').sort((a,b)=>a.id.localeCompare(b.id));if(!a.length)return null;const day=Math.floor(Date.parse(localDay(now)+'T00:00:00Z')/86400000);return a[((day%a.length)+a.length)%a.length];}
 export function filterGoals(p,f={}){const q=(f.q||'').trim().toLowerCase();return allGoals(p).filter(g=>(f.status==='empty'?!g.title.trim():!!g.title.trim()&&(f.status==='all'||(f.status?g.status===f.status:g.status!=='archived')))&&(!f.domain||g.domainId===f.domain)&&(!f.priority||g.priority===f.priority)&&(!q||[g.title,g.description,g.domainTitle,g.situation,g.motivation,g.notes].some(s=>s.toLowerCase().includes(q))));}
 export function filterPrinciples(p,f={}){const q=(f.q||'').trim().toLowerCase();return p.development.principles.filter(x=>(f.state==='all'||(f.state==='archived'?x.archived:!x.archived))&&(!f.goalId||x.goalId===f.goalId)&&(!f.favorite||x.favorite)&&(!q||[x.statement,findGoal(p.mandala,x.goalId).goal.title].some(s=>s.toLowerCase().includes(q))));}
+
+export function saveGoal(p,id,values,at=new Date().toISOString()){
+ const next=editGoal(p,id,values,at);
+ if(!Object.hasOwn(values,'principle'))return next;
+ const current=next.development.principles.find(x=>x.goalId===id&&!x.archived);
+ const statement=values.principle.trim();
+ if(!statement&&!current)return next;
+ return editPrinciple(next,current?.id??null,{
+  goalId:id,statement:statement||current.statement,favorite:current?.favorite??false,archived:!statement
+ },at);
+}

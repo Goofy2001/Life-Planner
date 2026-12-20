@@ -15,3 +15,16 @@ test('phase 5 actual AES envelope and backup v1 migrate',async()=>{const {reflec
 test('large journal exceeds former limit, encrypted backup roundtrip',async()=>{let p=p0();for(let i=0;i<80;i++)p=add(p,{...blankEntry('journal',today),body:('Privé dagboek '+i+' ').repeat(1000)});const salt=newSalt(),k=await derive('een lange unieke testwachtzin',salt),e=await seal(p,k,salt);assert.ok(e.ciphertext.length>700000);assert.ok(!JSON.stringify(e).includes('Privé dagboek'));assert.deepEqual(await open(parseBackup(JSON.stringify(backupFile(e))),k),p);});
 
 test('reflection is text only, journal and gratitude have distinct focused editors, legacy fields survive',()=>{let p=add(p0(),{...blankEntry('daily',today),wins:'Goed',mood:4,gratitude:['Oud','',''],domains:[{id:'d1',label:'Oud',rating:7,note:'Bewaren'}]});const x=p.reflections.entries[0];const html=renderReflections(p,'reflections',{screen:'edit',id:x.id});for(const name of ['wins','challenges','lessons','nextSteps'])assert.ok(html.includes('name="'+name+'"'));for(const name of ['mood','energy','gratitude0','domain-rating-d1','status','tags'])assert.ok(!html.includes('name="'+name+'"'));const f=new FormData();f.set('wins','Nieuw');f.set('challenges','');f.set('lessons','');f.set('nextSteps','');const v=reflectionValues(p,f,x,'daily',today);assert.equal(v.status,'completed');assert.equal(v.mood,4);assert.deepEqual(v.gratitude,x.gratitude);assert.deepEqual(v.domains,x.domains);const j=renderReflections(p,'journal',{screen:'edit',type:'journal'});assert.match(j,/name="body"/);assert.ok(!j.includes('name="wins"'));assert.ok(!j.includes('name="gratitude0"'));const g=renderReflections(p,'journal',{screen:'edit',type:'gratitude'});assert.match(g,/name="gratitude0"/);assert.ok(!g.includes('name="body"'));});
+
+test('a single line is enough for a daily reflection and free text is retained on editing',()=>{
+ const form=new FormData();
+ form.set('body','Eerst even wandelen');
+ const p=p0();
+ const q=add(p,reflectionValues(p,form,null,'daily',today));
+ const x=q.reflections.entries[0];
+ assert.equal(x.status,'completed');
+ assert.match(renderReflections(q,'reflections',{}),/Eerst even wandelen/);
+ const html=renderReflections(q,'reflections',{screen:'edit',id:x.id});
+ assert.match(html,/name="body"[^>]*>Eerst even wandelen/);
+ assert.match(html,/<details class="ux-disclosure more-fields" *>\s*<summary>Reflectievragen/);
+});

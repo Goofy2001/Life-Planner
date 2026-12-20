@@ -153,7 +153,9 @@ function dailyHabit(h,day,today,goals){
  const {schedule:s,entry,status}=habitDay(h,day,today),o=opt(h);
  const context=[o.routine||goals.get(h.goalIds[0]),o.part!=='free'?PARTS[o.part]:'',o.minutes?o.minutes+' min':'',
   status==='skipped'?'Overgeslagen':status==='missed'&&entry?'Gemist':'',entry?.note].filter(Boolean);
- const measure=s.quantitative?`<span class="amount">${entry?entry.amount+' / ':''}${s.target} ${esc(s.unit)}</span>`:'';
+ const pr=PERIODS[s.frequency]?periodProgress(h,day,today):null;
+ if(pr)context.push(`${pr.done}/${pr.target} ${s.metric==='total'?s.unit:s.metric==='sessions'?'sessies':'dagen'} · ${PERIODS[s.frequency]}`);
+ const measure=s.quantitative&&s.metric!=='total'?`<span class="amount">${entry?entry.amount+' / ':''}${s.target} ${esc(s.unit)}</span>`:'';
  const title=`${esc(h.title)}${context.length?`<small>${esc(context.join(' · '))}</small>`:''}`;
  return `<div class="plan-row ${status==='done'?'is-done':''}">
   ${habitControl(h,day,today,true)}
@@ -360,7 +362,9 @@ export function renderToday(p,ui={},draft='',now=new Date(),icon=()=> ''){
  const day=localDate(now),minute=now.getHours()*60+now.getMinutes();
  const plan=agenda(p,day,day,ui.light);
  const [lead,...rest]=todayOrder(plan.tasks,day,minute);
- const done=plan.completed.length+plan.finished.length;
+ // A log counts for this day even if a weekly or monthly target is still open.
+ const logged=plan.periods.filter(x=>x.r.status==='done');
+ const done=plan.completed.length+plan.finished.length+logged.length;
  const goals=new Map(allGoals(p).map(g=>[g.id,g.title]));
  const habit=h=>dailyHabit(h,day,day,goals);
  const first=!p.execution.habits.length&&!p.execution.actions.length;
@@ -382,7 +386,8 @@ export function renderToday(p,ui={},draft='',now=new Date(),icon=()=> ''){
  ${lead||habitRows.length||done?captureForm(day,day,draft):''}
  ${habitRows.length||ui.light?`<section class="today-list"><div class="section-line"><h2>Gewoontes</h2>
  ${ui.light?button('rt-light','Toon alles'):''}</div>${capped('fixed-'+day,habitRows,3,habit)}</section>`:''}
- ${done?`<details class="today-done day-fold" data-ux-key="today-done-${day}"><summary>Afgerond · ${done}</summary>
- ${plan.completed.map(a=>todayTask(a,day)).join('')}${plan.finished.map(habit).join('')}</details>`:''}
+ ${done?`<details class="today-done day-fold" data-ux-key="today-done-${day}"><summary>${logged.length?'Vandaag gedaan':'Afgerond'} · ${done}</summary>
+ ${plan.completed.map(a=>todayTask(a,day)).join('')}${plan.finished.map(habit).join('')}
+ ${logged.map(({h})=>habit(h)).join('')}</details>`:''}
  </div>`;
 }

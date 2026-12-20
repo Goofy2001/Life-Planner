@@ -25,12 +25,9 @@ function setupForm(form){
  const id=form.id,doc=form.ownerDocument;
  if(id==='cycle-form'&&form.hasAttribute('data-cycle-wizard'))return;
  const rules={
- 'habit-form':[['Meetwijze (optioneel)',['quantitative','target','unit']],['Extra instellingen',['notes']]],
- 'action-form':[['Extra opties',['notes','priority','subtasks']]],
- 'goal-form':[['Extra doelinstellingen',['situation','motivation','notes']]],
  'principle-form':[['Extra opties',['favorite','archived']]],
  'achievement-form':[['Extra opties',['notes','priority','targetDate','completedDate','status','category','location','memory']]],
- 'journey-event-form':[['Extra opties',['category','location','chapterId']]],
+ 'journey-event-form':[['Meer opties',['category','location','chapterId','description']]],
  'journey-chapter-form':[['Extra opties',['end','description']]],
  'checkin-form':[['Opmerking',['note']]],
  'measurement-form':[['Opmerking',['note']]],
@@ -42,10 +39,6 @@ function setupForm(form){
  }else if(rules[id]){
   flatten(form);
   for(const [label,names] of rules[id])split(form,names,label,id+'-'+label);
-  if(id==='habit-form'){
-   const note=Array.from(form.children).find(x=>x.matches('p.muted'));
-   const extra=form.querySelector('[data-ux-key="habit-form-Extra instellingen"]');if(note&&extra)extra.append(note);
-  }
   if(id==='achievement-form'){
    // Keep measure type and conditional numeric inputs in the ordinary form.
    for(const fs of Array.from(form.querySelectorAll('fieldset'))){
@@ -57,7 +50,7 @@ function setupForm(form){
    }
   }
   if(id==='journey-event-form'){
-   const fs=form.querySelector('.journey-goals');if(fs){const d=panel(doc,'Gekoppelde doelen',id+'-goals');fs.before(d);d.append(fs);}
+   const fs=form.querySelector('.journey-goals');if(fs){const d=panel(doc,'Gekoppelde doelen',id+'-goals');form.querySelector('.ux-disclosure').append(d);d.append(fs);}
   }
  }
  for(const d of form.querySelectorAll('.goal-picker,.cycle-picker')){if(d.tagName==='DETAILS'){d.open=false;d.dataset.uxKey=id+'-goals';}}
@@ -121,6 +114,12 @@ export function simplifyWorkspace(root,view,previous,domains=[]){
  main.dataset.uxScreen=screen;
  for(const form of forms){if(form.id.endsWith('-filter'))filterBox(form);else setupForm(form);}
  compactCards(main,view);reduceButtons(main,view);
+ // Focus the first field only when entering a new editor, never after validation.
+ if(previous?.screen!==screen){
+  const first=main.querySelector('.simple-editor [name="title"],#goal-form [name="title"]:placeholder-shown,#journey-event-form [name="title"],#checkin-form [name="amount"],.simple-editor textarea[name="body"],.simple-editor textarea[name="gratitude0"]');
+  first?.focus({preventScroll:true});
+  if(first?.name==='amount')first.select();
+ }
  enhanceGoalPickers(main,domains);
  enhanceCycleEditor(main);
  // Large optional link pickers get local search. No named control or data is added.

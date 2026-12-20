@@ -180,8 +180,7 @@ export function lastTouch(p,id){
   if(m.completedDate)dates.push(m.completedDate);
   for(const x of m.measurements??[])if(x.date)dates.push(x.date);
  }
- const principles=p.development.principles.filter(x=>x.goalId===id);
- for(const r of p.reflections.entries)if(!r.archived&&(r.goalIds?.includes(id)||r.principles.some(v=>principles.some(x=>x.id===v.id))))dates.push(r.date);
+ for(const r of p.reflections.entries)if(!r.archived&&r.goalIds?.includes(id))dates.push(r.date);
  return dates.sort().at(-1);
 }
 export function attentionMark(p,id){
@@ -189,13 +188,14 @@ export function attentionMark(p,id){
  return !d?'geen':d>=addDays(localDate(),-29)?'recent':'ouder';
 }
 export function goalSummary(p,id){
- const habits=p.execution.habits.filter(x=>x.goalIds.includes(id)),principles=p.development.principles.filter(x=>x.goalId===id&&!x.archived);
+ const habits=p.execution.habits.filter(x=>x.goalIds.includes(id));
  const cycle=p.cycles.items.find(x=>x.status==='active'&&x.goalIds.includes(id));
- const refs=p.reflections.entries.filter(x=>!x.archived&&(x.goalIds?.includes(id)||x.principles.some(v=>principles.some(y=>y.id===v.id))));
- return `<article class="panel"><h2>Activiteit · ${dateBE(lastTouch(p,id))}</h2>
+ const refs=p.reflections.entries.filter(x=>!x.archived&&x.goalIds?.includes(id));
+ const last=lastTouch(p,id);
+ if(!last&&!habits.length&&!cycle&&!refs.length)return '';
+ return `<article class="panel"><h2>Activiteit${last?' · '+dateBE(last):''}</h2>
  ${habits.map(h=>button('rt-inspect-'+h.id,h.title+' · '+pct(rate(series(h,localDate(),90)))+' in 90 dagen','quiet')).join('')}
  ${cycle?`<p>${esc(cycle.title)} · ${dateBE(cycle.start)} – ${dateBE(addDays(cycle.start,89))}</p><progress aria-label="Cyclusdagen" max="90" value="${Math.max(0,Math.min(90,1+(Date.parse(localDate())-Date.parse(cycle.start))/86400000))}"></progress>${button('nav-cycles','Bekijk cyclus')}`:''}
- ${principles.map(x=>`<p>${esc(x.statement)}</p>`).join('')}
  ${refs.length?'<h3>Gekoppelde reflecties</h3>'+refs.map(x=>button('reflect-open-'+x.id,dateBE(x.date),'quiet')).join(''):''}</article>`;
 }
 export function bulkFields(p){

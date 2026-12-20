@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {defaultProfile,validateProfile,backupFile,parseBackup} from '../src/model.js';
-import {editGoal,editMandalaItem,setGoalStatus,editPrinciple,goalDetails,findGoal,filterGoals,filterPrinciples,dailyPrinciple,parseDateBE,STATUSES} from '../src/goals.js';
+import {saveGoal,editGoal,editMandalaItem,setGoalStatus,editPrinciple,goalDetails,findGoal,filterGoals,filterPrinciples,dailyPrinciple,parseDateBE,STATUSES} from '../src/goals.js';
 import {renderGoals,renderPrinciples,renderDaily} from '../src/goals-view.js';
 import {renderMandala} from '../src/mandala-view.js';
 import {updateMandala} from '../src/mandala.js';
@@ -12,6 +12,34 @@ test('alle zes statussen, archief, heropenen en gekoppelde principes behouden',(
 test('principes aanmaken, wijzigen, favoriet, archiveren en heropenen met historie',()=>{let p=add(p0());let x=p.development.principles[0];p=editPrinciple(p,x.id,{...x,statement:'Nieuwe richtlijn',favorite:true},at);x=p.development.principles[0];assert.equal(x.history[0].statement,'Blijf consequent');assert.equal(filterPrinciples(p,{favorite:true,q:'nieuwe'}).length,1);p=editPrinciple(p,x.id,{...x,archived:true},at);assert.equal(filterPrinciples(p).length,0);assert.equal(filterPrinciples(p,{state:'archived'}).length,1);p=editPrinciple(p,x.id,{...p.development.principles[0],archived:false},at);assert.equal(p.development.principles[0].history.length,3);assert.equal(dailyPrinciple(p,new Date(2026,11,10)).id,x.id);});
 test('datums en ongeldige koppelingen, enums en dubbele ID worden geweigerd',()=>{const p=add(p0());assert.equal(parseDateBE('29-02-2028'),'2028-02-29');assert.throws(()=>parseDateBE('29-02-2027'));assert.throws(()=>change(p,{status:'unknown'}));assert.throws(()=>change(p,{priority:'__proto__'}));assert.throws(()=>editPrinciple(p,null,{goalId:'d1g2',statement:'test',favorite:false,archived:false}));assert.throws(()=>editPrinciple(p,null,{goalId:'d1g1',statement:'  ',favorite:false,archived:false}));assert.throws(()=>validateProfile({...p,development:{...p.development,principles:[p.development.principles[0],p.development.principles[0]]}}));});
 test('doelen zoeken en filteren, lege plaatsen invullen',()=>{const p=change(p0(),{status:'active',priority:'high',motivation:'Wedstrijd'});assert.equal(filterGoals(p,{q:'wedstrijd',domain:'d1',status:'active',priority:'high'}).length,1);assert.equal(filterGoals(p,{status:'empty'}).length,63);assert.equal(filterGoals(p,{domain:'d2'}).length,0);});
-test('views met veilige tekst, acties, doel/principe formulieren en geschiedenis',()=>{const p=add(change(p0(),{title:'<img onerror=alert(1)>',notes:'</textarea><script>'}),'<script>test</script>');const id=p.development.principles[0].id;for(const html of [renderGoals(p,null),renderGoals(p,'d1g1'),renderPrinciples(p,null),renderPrinciples(p,id),renderDaily(p)]){assert.ok(!html.includes('<script>'));assert.ok(!html.includes('<img onerror'));}assert.match(renderGoals(p,'d1g1'),/id="goal-form"/);assert.match(renderGoals(p,'d1g1'),/principle-new-d1g1/);assert.match(renderPrinciples(p,id),/id="principle-form"/);assert.match(renderMandala(p,'d1g1','domains'),/goal-open-d1g1/);});
-test('64 doelen en 512 principes versleutelen en herstellen binnen huidige limiet bij realistische inhoud',async()=>{let p=defaultProfile();for(let i=1;i<=8;i++)for(let j=1;j<=8;j++){const id=`d${i}g${j}`;p=editMandalaItem(p,id,`Doel ${i}.${j}`,'Beschrijving van een persoonlijk doel',at);for(let n=1;n<=8;n++)p=editPrinciple(p,null,{goalId:id,statement:`Principe ${n}: kies bewuste acties die passen bij mijn waarden en langetermijndoelen.`,favorite:n===1,archived:false},at);}const salt=newSalt(),key=await derive('een lange unieke testwachtzin',salt);const e=await seal(p,key,salt);assert.ok(e.ciphertext.length<700000);assert.deepEqual(await open(parseBackup(JSON.stringify(backupFile(e))),key),p);});
+test('views met veilige tekst, acties, doel/principe formulieren en geschiedenis',()=>{const p=add(change(p0(),{title:'<img onerror=alert(1)>',notes:'</textarea><script>'}),'<script>test</script>');const id=p.development.principles[0].id;for(const html of [renderGoals(p,null),renderGoals(p,'d1g1'),renderPrinciples(p,null),renderPrinciples(p,id),renderDaily(p)]){assert.ok(!html.includes('<script>'));assert.ok(!html.includes('<img onerror'));}assert.match(renderGoals(p,'d1g1'),/id="goal-form"/);assert.doesNotMatch(renderGoals(p,'d1g1'),/principle-new-d1g1/);assert.match(renderGoals(p,'d1g1'),/class="motto"/);assert.match(renderPrinciples(p,id),/id="principle-form"/);assert.match(renderMandala(p,'d1g1','domains'),/goal-open-d1g1/);});
+test('64 doelen en 512 principes versleutelen en herstellen binnen huidige limiet bij realistische inhoud',async()=>{let p=defaultProfile();for(let i=1;i<=8;i++)for(let j=1;j<=8;j++){const id=`d${i}g${j}`;p=editMandalaItem(p,id,`Doel ${i}.${j}`,'Beschrijving van een persoonlijk doel',at);for(let n=1;n<=8;n++)p=editPrinciple(p,null,{goalId:id,statement:`Principe ${n}: kies bewuste acties die passen bij mijn waarden en langetermijndoelen.`,favorite:n===1,archived:n!==1},at);}const salt=newSalt(),key=await derive('een lange unieke testwachtzin',salt);const e=await seal(p,key,salt);assert.ok(e.ciphertext.length<700000);assert.deepEqual(await open(parseBackup(JSON.stringify(backupFile(e))),key),p);});
 test('opslaglimiet geeft expliciete fout zonder historie af te kappen',async()=>{let p=p0();const salt=newSalt(),k=await derive('een lange unieke testwachtzin',salt);for(let i=0;i<400;i++)p=change(p,{notes:String(i)+'\u0000'.repeat(1995)});assert.equal(goalDetails(p,'d1g1').history.length,400);await assert.rejects(seal(p,k,salt),/opslaglimiet/);});
+
+test('one optional principle per goal, edits keep its ID, removing it archives it',()=>{
+ let p=p0();
+ const fields={...findGoal(p.mandala,'d1g1').goal,...goalDetails(p,'d1g1')};
+ const update=principle=>saveGoal(p,'d1g1',{...fields,principle},at);
+ assert.equal(update(''),p);
+ p=update('Op tijd naar bed');
+ const first=filterPrinciples(p)[0];
+ assert.throws(()=>editPrinciple(p,null,{...first,statement:'Tweede'},at),/al een principe/);
+ p=update('Vaste bedtijd');
+ assert.equal(filterPrinciples(p)[0].id,first.id);
+ assert.equal(filterPrinciples(p)[0].history[0].statement,first.statement);
+ p=update('');
+ assert.equal(filterPrinciples(p).length,0);
+ assert.equal(filterPrinciples(p,{state:'archived'})[0].statement,'Vaste bedtijd');
+ p=update('Rust');
+ assert.throws(()=>editPrinciple(p,first.id,first,at),/al een principe/);
+});
+test('old goals with multiple principles retain all records, with most recently added visible',()=>{
+ const p=add(p0()),first=p.development.principles[0];
+ const last={...first,id:'p-'+crypto.randomUUID(),statement:'Nieuwste'};
+ p.development.principles.push(last);
+ const restored=validateProfile(p);
+ assert.deepEqual(filterPrinciples(restored),[last]);
+ assert.deepEqual(filterPrinciples(restored,{state:'archived'}),[{...first,archived:true}]);
+ assert.equal(first.archived,false);
+ assert.deepEqual(validateProfile(restored),restored);
+});
