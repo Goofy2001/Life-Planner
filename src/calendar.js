@@ -53,9 +53,12 @@ export function finish(p,id,now=new Date()){
  const elapsed=s?.start!=null&&a.plannedDate===localDate(now)?now.getHours()*60+now.getMinutes()-s.start:null;
  return editAction(p,id,{...a,status:'completed',...(s?{slot:{...s,actual:elapsed>=0&&elapsed!==null?elapsed:s.actual}}:{})},now.toISOString());
 }
+function nextQuarter(now){
+ return Math.ceil((now.getHours()*60+now.getMinutes()+now.getSeconds()/60)/15)*15;
+}
 // Suggest a free half hour from 09:00 or the next quarter hour today.
 export function suggestStart(p,day,now=new Date()){
- let cursor=day===localDate(now)?Math.ceil((now.getHours()*60+now.getMinutes())/15)*15:0;
+ let cursor=day===localDate(now)?nextQuarter(now):0;
  cursor=Math.max(cursor,540);
  for(const a of onDay(p,day)){
   if(a.slot?.start==null)continue;
@@ -83,36 +86,46 @@ function warning({over,overlap}){
 export function grip(a){
  return open(a)?`<button type="button" class="cal-grip" data-carry="${a.id}" data-action="cal-edit-${a.id}" aria-label="Plan ${esc(a.title)}" title="Versleep of kies een tijdstip">⠿</button>`:'';
 }
-function block(a,day,today,full=false){
+function block(a,day,today,full=false,live=false){
  const s=slotOf(a),done=a.status==='completed';
  const end=s.start===null?'':clock(s.start+s.minutes);
  const detail=[s.start!==null?clock(s.start)+(full?' – '+end:''):'',a.slot&&s.start===null?duration(s.minutes):'',s.actual!==null?'Werkelijk '+duration(s.actual):'',a.deadline&&a.deadline<=day?'Deadline '+dateBE(a.deadline):''].filter(Boolean).join(' · ');
  return `<div class="cal-block ${done?'was-done':''} ${s.star?'is-star':''}" ${!done&&a.plannedDate>=today?'data-swap="'+a.id+'"':''}>
+ ${full&&s.star&&!done?`<div class="priority-label">★ Dagprioriteit${day===today?btn('rt-priority-'+a.id,'Start focus','priority-start'):''}</div>`:''}
  ${grip(a)}
- <button type="button" class="block-copy" data-action="cal-edit-${a.id}">${detail?`<small>${esc(detail)}</small>`:''}<strong>${s.star?'★ ':''}${esc(a.title)}</strong></button>
+ <button type="button" class="block-copy" data-action="cal-edit-${a.id}">${detail?`<small>${live?'<b class="live-label">Nu</b> ':''}${esc(detail)}</small>`:''}<strong>${s.star&&(!full||done)?'★ ':''}${esc(a.title)}</strong></button>
  ${full&&day===today?btn('exec-complete-'+a.id,done?'✓':'','task-box'+(done?' marked':''),`aria-label="${done?'Heropen':'Voltooi'} ${esc(a.title)}"`):''}</div>`;
 }
-const plus=(day,label='+ Tijdblok')=>btn('cal-new-'+day,label,'cal-link',`aria-label="Plan een actie op ${dateBE(day)}"`);
-export function timeline(p,day,today){
- const load=loadDay(p,day),star=load.tasks.find(a=>a.slot?.star);
+const plus=(day,label='+ Tijdblok')=>btn('cal-new-'+day,label,'cal-link',`aria-label="${label} · ${dateBE(day)}"`);
+export function timeline(p,day,today,clockNow=new Date(),first=false){
+ const load=loadDay(p,day);
+ const dates=events(p).filter(x=>x.date===day&&!x.action.startsWith('exec-'));
+ if(first&&!dates.length){
+  return `<section class="time-section"><div class="first-day">
+   <h2>Wat wil je vandaag doen?</h2>
+   <p>Kies één actie. Geef die een tijdstip of laat de starttijd open.</p>
+   ${plus(day,'Plan je eerste actie')}
+  </div></section>`;
+ }
  const current=day>=today;
- const clockNow=new Date(),minute=clockNow.getHours()*60+clockNow.getMinutes();
+ const earliest=day===today?nextQuarter(clockNow):0;
+ const minute=clockNow.getHours()*60+clockNow.getMinutes();
  let previous=0;
  const rows=load.timed.map(a=>{
-  const s=a.slot,gap=s.start-previous,after=previous;
+  const s=a.slot,after=Math.max(previous,earliest),gap=s.start-after;
+  const live=day===today&&minute>=s.start&&minute<s.start+s.minutes&&open(a);
+  const showGap=current&&previous>0&&gap>=15;
   previous=Math.max(previous,s.start+s.minutes);
-  return `${current&&after&&gap>=15?btn('cal-new-'+day+'-'+after,'+ '+duration(gap)+' vrij','cal-gap',`data-drop="${day}" data-minute="${after}"`):''}
-  <div class="time-row ${day===today&&minute>=s.start&&minute<s.start+s.minutes&&open(a)?'in-progress':''}">${block(a,day,today,true)}</div>`;
+  return `${showGap?btn('cal-new-'+day+'-'+after,'+ '+duration(gap)+' vrij','cal-gap',`data-drop="${day}" data-minute="${after}"`):''}
+  <div class="time-row ${live?'in-progress':''}">${block(a,day,today,true,live)}</div>`;
  }).join('');
- const start=previous||suggestStart(p,day,clockNow)||540;
- const dates=events(p).filter(x=>x.date===day&&!x.action.startsWith('exec-'));
- return `<section class="time-section">
- ${star?`<div class="one-thing"><small>Dagprioriteit</small>${btn('cal-edit-'+star.id,(star.status==='completed'?'✓ ':'★ ')+star.title)}</div>`:''}
+ const start=previous?Math.max(previous,earliest):suggestStart(p,day,clockNow);
+ return `<section class="time-section" data-timeline="${day}">
  <div class="section-line"><h2>Dagplanning</h2>${current?plus(day):''}</div>
  <div class="time-load">${load.total?duration(load.total)+' gepland':''} ${warning(load)} ${day===today?btn('rt-budget',p.execution.available!=null?'Budget '+duration(p.execution.available):'Dagbudget'):''}</div>
  ${eventList(dates)}
  ${rows}
- ${current&&start<1440?`<div class="drop-time" data-drop="${day}" data-minute="${start}">${btn('cal-new-'+day+'-'+start,rows?'＋ Volgend blok':'＋ Kies een tijdstip of sleep hier een actie')}</div>`:!rows?'<small>Geen tijdsblokken.</small>':''}
+ ${current&&start!=null&&start<=1425?`<div class="drop-time" data-drop="${day}" data-minute="${start}">${btn('cal-new-'+day+'-'+start,rows?'＋ Volgend blok · '+clock(start):'＋ Kies een tijdstip of sleep hier een actie')}</div>`:!rows?'<small>Geen tijdsblokken.</small>':''}
  </section>`;
 }
 
@@ -200,18 +213,22 @@ export function calendar(p,ui,today=localDate()){
 export function editBlock(p,id,day,start,onSave,onDetails,today=localDate()){
  const a=id?byId(p,id):null;
  if(id&&!a)return;
- if(!a&&start===undefined)start=suggestStart(p,day);
+ // A gap can expire while the planner is open. Recheck before proposing a time.
+ const now=new Date();
+ if(!a&&(start===undefined||(day===today&&start<now.getHours()*60+now.getMinutes())))start=suggestStart(p,day,now);
  const nextStart=!a&&start!=null&&onDay(p,day).find(x=>x.slot?.start>start)?.slot.start;
  const s=a?slotOf(a):{minutes:Math.min(30,(nextStart||1440)-start)},done=a?.status==='completed';
  const date=a?.plannedDate||day;
  const dialog=document.createElement('dialog');
  dialog.className='rt-editor plan-dialog time-editor';
+ dialog.setAttribute('aria-labelledby','block-title');
  const backlog=p.execution.actions.filter(x=>open(x)&&!x.plannedDate);
  dialog.innerHTML=`<form>
- <div class="section-line"><h2>${done?'Afgeronde actie':a?'Actie plannen':'Nieuwe actie'}</h2><button type="button" class="quiet close-cal" aria-label="Sluiten">×</button></div>
+ <div class="section-line"><h2 id="block-title">${done?'Afgeronde actie':a?'Actie plannen':'Nieuwe actie'}</h2><button type="button" class="quiet close-cal" aria-label="Sluiten">×</button></div>
  ${!a&&backlog.length?`<label>Uit de inbox<select name="existing"><option value="">Nieuwe actie</option>${backlog.map(x=>`<option value="${x.id}">${esc(x.title)}</option>`).join('')}</select></label>`:''}
  <label>Actie<input name="title" value="${esc(a?.title)}" maxlength="120" required ${!a?'autofocus':''}></label>
  <label>Datum<input name="day" type="date" min="${today}" value="${date<today&&!done?today:date}" required ${done?'disabled':''}></label>
+ ${!done?'<button type="button" class="cal-link no-time" aria-pressed="false">Zonder tijdstip</button>':''}
  <div class="time-pair"><label>Start<input name="start" type="time" value="${clock(a?s.start:start)}" ${done?'disabled':''}></label>
  <label>Duur in minuten<input name="minutes" type="number" min="1" max="1440" required value="${s.minutes}" ${done?'disabled':''}></label></div>
  ${done?`<label>Werkelijke duur in minuten<input name="actual" type="number" min="0" max="1440" value="${s.actual??''}"></label>`:`<label class="check-label"><input name="star" type="checkbox" ${s.star?'checked':''}>Belangrijkste actie van de dag</label>
@@ -223,6 +240,27 @@ export function editBlock(p,id,day,start,onSave,onDetails,today=localDate()){
  const form=dialog.querySelector('form'),f=form.elements;
  dialog.onclose=()=>dialog.remove();
  dialog.querySelector('.close-cal').onclick=()=>dialog.close();
+ if(!done){
+  const toggle=dialog.querySelector('.no-time');
+  let lastStart=f.start.value;
+  const syncTime=()=>{
+   const untimed=!f.start.value;
+   toggle.setAttribute('aria-pressed',String(untimed));
+   toggle.textContent=untimed?'✓ Zonder tijdstip':'Zonder tijdstip';
+   f.cascade.disabled=untimed;
+   if(untimed)f.cascade.checked=false;
+  };
+  toggle.onclick=()=>{
+   if(f.start.value){lastStart=f.start.value;f.start.value='';}
+   else{
+    f.start.value=lastStart||clock(suggestStart(p,f.day.value));
+    if(!f.start.value)f.start.focus();
+   }
+   syncTime();
+  };
+  f.start.oninput=syncTime;
+  syncTime();
+ }
  if(a)dialog.querySelector('.details-cal').onclick=()=>{dialog.close();onDetails(id);};
  if(a&&!done)dialog.querySelector('.inbox-cal').onclick=()=>{dialog.close();onSave(place(p,id,'',null,today));};
  if(f.existing)f.existing.onchange=()=>{f.title.value=byId(p,f.existing.value)?.title??'';};

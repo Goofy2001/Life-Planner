@@ -5,7 +5,9 @@ import {derive,newSalt,seal,open} from '../src/crypto.js';
 import {sampleProfile} from '../src/sample.js';
 import {captureAction,renderPlanner,planAction} from '../src/planner.js';
 import {editAction,editHabit,defaultSchedule} from '../src/execution.js';
-import {calendar,suggestStart,loadDay,finish,period,place,swap,clock} from '../src/calendar.js';
+import {queue} from '../src/routines.js';
+import {renderCycles} from '../src/cycles-view.js';
+import {timeline,calendar,suggestStart,loadDay,finish,period,place,swap,clock} from '../src/calendar.js';
 
 const day='2026-12-20',tomorrow='2026-12-21';
 const tasks=p=>p.execution.actions;
@@ -116,4 +118,44 @@ test('suggested start finds the next gap and leaves full days unscheduled',()=>{
  assert.equal(suggestStart(p,day,new Date(day+'T09:34:00')),715);
  assert.equal(suggestStart(p,tomorrow,new Date(day+'T23:59:00')),540);
  assert.equal(suggestStart(p,day,new Date(day+'T23:34:00')),null);
+});
+
+test('day suggestions exclude elapsed minutes, preserve future gaps and never wrap after midnight',()=>{
+ const first=book(fixture(),0,slot(1020,20));
+ const both=book(first,1,slot(1125));
+ const view=(p,when,d=day)=>timeline(p,d,day,new Date(day+'T'+when));
+ assert.doesNotMatch(view(both,'18:43:00'),/cal-gap/);
+ assert.match(view(first,'18:43:00'),/data-minute="1125"/);
+ assert.match(view(both,'18:04:00'),/data-minute="1095".*30 min vrij/);
+ assert.match(view(both,'17:01:00'),/class="live-label">Nu/);
+ assert.doesNotMatch(view(first,'23:57:00'),/data-minute=/);
+ assert.match(view(first,'23:57:00',tomorrow),/data-minute="540"/);
+});
+
+test('one visible priority per day, with explicit single-task focus and star-first queue',()=>{
+ let p=book(fixture(),0,slot(600,30,true));
+ p=editAction(p,at(p,1).id,{...at(p,1),deadline:'2026-12-19'});
+ const priority=at(p,0).id;
+ assert.deepEqual(queue(p,{},'',day).ids.slice(0,2),[priority,at(p,1).id]);
+ assert.equal(queue(p,{},'',tomorrow).ids[0],at(p,1).id);
+ for(const start of [600,null]){
+  p=book(p,0,slot(start,30,true));
+  const html=renderPlanner(p,{},'',day);
+  assert.equal(html.split('rt-priority-'+priority).length,2);
+  assert.equal((html.match(/★ Dagprioriteit/g)??[]).length,1);
+ }
+ const done=finish(p,priority,new Date(day+'T13:00:00'));
+ assert.doesNotMatch(renderPlanner(done,{},'',day),/rt-priority-/);
+ assert.equal(queue(done,{},'',day).ids[0],at(p,1).id);
+});
+
+test('empty day gives one start prompt and the current cycle gets a direct review route',()=>{
+ const fresh=renderPlanner(defaultProfile(),{},'',day);
+ assert.match(fresh,/Plan je eerste actie/);
+ assert.doesNotMatch(fresh,/day-jumps/);
+ const p=sampleProfile(day),html=renderCycles(p,{},day);
+ assert.ok(html.includes('Ga verder')&&html.indexOf('Ga verder')<html.indexOf('Nieuwe cyclus'));
+ assert.match(html,/cycle-week-3-/);
+ assert.doesNotMatch(renderCycles(p,{archived:true},day),/active-cycle/);
+ assert.doesNotMatch(renderPlanner(p,{},'',day),/first-day/);
 });

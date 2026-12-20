@@ -141,10 +141,12 @@ export function analytics(p,ui,today){
  <p>Gemiddeld ${Math.round(habits.reduce((n,x)=>n+Object.entries(x.logs).reduce((sum,[d,c])=>sum+(d>=recent[0].day&&d<=today?(c.sessions??[c]).filter(v=>v.state==='done').length:0),0)*opt(x).minutes,0)/90)} min per dag geschat over alle gewoontes.</p></article>`;
 }
 
-export function queue(p,ui,group=''){
- const today=localDate();
+export function queue(p,ui,group='',today=localDate()){
  const habits=todayList(p,today,ui.light).filter(h=>!group||opt(h).routine===group);
  const actions=group?[]:filterActions(p,{group:'today'},today);
+ // Only today's star overrides normal deadline order. Keep named routines separate.
+ const starred=a=>Number(a.plannedDate===today&&!!a.slot?.star);
+ actions.sort((a,b)=>starred(b)-starred(a));
  const period=h=>!!PERIODS[scheduleAt(h,today)?.frequency];
  const steps=group?habits:[...actions,...habits.filter(h=>!period(h)),...habits.filter(period)];
  return {group,day:today,ids:steps.map(h=>h.id),index:0};
@@ -152,12 +154,18 @@ export function queue(p,ui,group=''){
 export function focusView(p,f){
  const id=f.ids[f.index],h=p.execution.habits.find(x=>x.id===id),a=p.execution.actions.find(x=>x.id===id);
  const s=h&&scheduleAt(h,f.day);
- return `<article class="panel focus-view"><div class="rt-line"><strong>${esc(f.group||'Focus')}</strong>${button('rt-exit','Sluiten','quiet')}</div>
- <progress max="${f.ids.length||1}" value="${f.index}"></progress>
- <small>${f.index} van ${f.ids.length} doorlopen</small>
- ${h||a?`<h1>${esc((h??a).title)}</h1><p>${esc((h??a).notes)}</p>
+ const context=a?[
+  a.slot?.star&&a.plannedDate===f.day?'★ Dagprioriteit':'',
+  a.deadline&&a.deadline<f.day?'Te laat · '+dateBE(a.deadline):'',
+  a.slot?.minutes?a.slot.minutes+' min':''
+ ].filter(Boolean).join(' · '):'';
+ return `<article class="panel focus-view"><div class="rt-line"><strong>${esc(f.group||'Focus')}</strong>${f.single?'':button('rt-exit','Sluiten','quiet')}</div>
+ ${f.single?'':`<progress aria-label="Voortgang focuslijst" max="${f.ids.length||1}" value="${f.index}"></progress>
+ <small>${f.index} van ${f.ids.length} doorlopen</small>`}
+ ${h||a?`<div class="focus-task">${context?`<small>${esc(context)}</small>`:''}
+ <h1>${esc((h??a).title)}</h1>${(h??a).notes?`<p>${esc((h??a).notes)}</p>`:''}</div>
  ${h?`<small>${opt(h).minutes||'—'} min · ${esc(s?.unit)}</small>`:''}
- <div class="rt-line">${button('rt-next','Overslaan')}${button('rt-step',s?.quantitative||h?.logs[f.day]?'Registreren':'Gedaan','primary')}</div>
+ <div class="rt-line">${f.single?button('rt-exit','Terug naar Vandaag'):button('rt-next','Overslaan')}${button('rt-step',s?.quantitative||h?.logs[f.day]?'Registreren':'Gedaan','primary')}</div>
  ${f.group?button('rt-complete','Resterende eenvoudige stappen afvinken','quiet'):''}`:`<h2>${f.ids.length?'Einde van de lijst':'Geen open taken'}</h2>${button('rt-exit','Terug naar Vandaag','primary')}`}</article>`;
 }
 export function routineLabel(h){

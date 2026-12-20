@@ -109,7 +109,9 @@ function reduceButtons(main,view){
 }
 export function captureUX(root){
  const main=root.querySelector('#main-content');if(!main)return null;
- return {view:main.dataset.uxView,screen:main.dataset.uxScreen,scroll:main.ownerDocument.defaultView?.scrollY??0,open:Object.fromEntries(Array.from(root.querySelectorAll('details[data-ux-key]')).map(d=>[d.dataset.uxKey,d.open]))};
+ const selected=main.ownerDocument.activeElement;
+ const tab=main.contains(selected)&&selected.matches('button[aria-pressed][data-action]')?selected.dataset.action:null;
+ return {tab,view:main.dataset.uxView,screen:main.dataset.uxScreen,scroll:main.ownerDocument.defaultView?.scrollY??0,open:Object.fromEntries(Array.from(root.querySelectorAll('details[data-ux-key]')).map(d=>[d.dataset.uxKey,d.open]))};
 }
 export function simplifyWorkspace(root,view,previous,domains=[]){
  const main=root.querySelector('#main-content');if(!main)return;
@@ -146,6 +148,10 @@ export function simplifyWorkspace(root,view,previous,domains=[]){
  // Preserve disclosure state within the same screen, including after check-ins.
  if(previous?.view===view&&previous.screen===screen){
   for(const d of root.querySelectorAll('details[data-ux-key]'))if(Object.hasOwn(previous.open,d.dataset.uxKey)&&!d.querySelector('[aria-current="page"]'))d.open=previous.open[d.dataset.uxKey];
+  if(previous.tab){
+   const tab=Array.from(main.querySelectorAll('button[aria-pressed][data-action]')).find(el=>el.dataset.action===previous.tab);
+   tab?.focus({preventScroll:true});
+  }
   if(screen==='list'||view==='home')doc.defaultView?.scrollTo(0,previous.scroll);
  }
  // If the user opens a row menu, keep at most one open.

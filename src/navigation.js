@@ -18,7 +18,7 @@ export const pageTitle=id=>pages.find(x=>x[0]===id)?.[1]??({more:'Meer',search:'
 export const activeTab=id=>Object.keys(lanes).find(key=>lanes[key].includes(id))??'more';
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const navButton=(id,label,view,icon,mobile=false)=>`<button type="button" data-action="nav-${id}" class="nav ${view===id?'active':''}" ${view===id?'aria-current="page"':''} ${mobile&&id==='more'&&view===id?'aria-label="Meer, overige modules"':''}>${icon(id)}<span>${esc(label)}</span></button>`;
-const mainLabel=id=>id==='habits'?'Tracking':pageTitle(id);
+const mainLabel=pageTitle;
 export const desktopNav=(view,icon)=>`<div class="nav-group">${mobileTabs.map(id=>navButton(id,mainLabel(id),activeTab(view),icon)).join('')}</div>
  <div class="nav-group nav-short"><div class="nav-label">Snel naar</div>${['actions','mandala','cycles','reflections'].map(id=>navButton(id,pageTitle(id),'',icon)).join('')}</div>`;
 export const mobileNav=(view,icon)=>mobileTabs.map(id=>navButton(id,mainLabel(id),activeTab(view),icon,true)).join('');

@@ -1,4 +1,4 @@
-import {calendar,period,editBlock,bindMoves,place,swap,finish} from './calendar.js';
+import {calendar,timeline,period,editBlock,bindMoves,place,swap,finish} from './calendar.js';
 import {PARTS,LEVELS,sessions} from './execution.js';
 import {renderPlanner,captureAction,planAction} from './planner.js';
 import {focusView,todayList,queue,completeRoutine,moveHabit,updateMany,opt} from './routines.js';
@@ -254,8 +254,26 @@ function routineAction(action){
  const [cmd,...args]=action.slice(3).split('-'),id=args.join('-');
  const h=profile.execution.habits.find(x=>x.id===id);
  if(cmd==='budget'){
-  const value=prompt('Beschikbare minuten per dag (leeg om te wissen)',profile.execution.available??'');
-  if(value!==null)run(()=>save({...profile,execution:{...profile.execution,available:value.trim()?Number(value):undefined},updatedAt:new Date().toISOString()}));
+  const dialog=document.createElement('dialog');
+  dialog.className='rt-editor plan-dialog';
+  dialog.setAttribute('aria-labelledby','budget-title');
+  dialog.innerHTML=`<form><h2 id="budget-title">Dagbudget</h2>
+   <p>Hoeveel tijd wil je per dag reserveren voor acties en gewoontes?</p>
+   <label>Minuten per dag<input name="minutes" type="number" inputmode="numeric" min="0" max="1440"
+    autofocus value="${profile.execution.available??''}" placeholder="Bijvoorbeeld 120" aria-describedby="budget-hint"></label>
+   <small id="budget-hint">Laat leeg om je dagbudget te wissen.</small>
+   <div class="actions"><button class="primary">Opslaan</button>
+   <button type="button" class="quiet">Annuleren</button></div></form>`;
+  root.append(dialog);
+  dialog.onclose=()=>dialog.remove();
+  dialog.querySelector('.quiet').onclick=()=>dialog.close();
+  dialog.querySelector('form').onsubmit=e=>{
+   e.preventDefault();
+   const value=e.target.elements.minutes.value;
+   dialog.close();
+   run(()=>save({...profile,execution:{...profile.execution,available:value?Number(value):undefined},updatedAt:new Date().toISOString()}));
+  };
+  dialog.showModal();
   return;
  }
  if(cmd==='inline'&&h)return inlineEditor(h);
@@ -267,6 +285,11 @@ function routineAction(action){
  if(cmd==='session')ui.session=Number(id);
  if(cmd==='light'){ui.light=!ui.light;ui.lightDay=localDate();}
  if(cmd==='focus')ui.focus=queue(profile,ui);
+ if(cmd==='priority'){
+  const session=queue(profile,ui);
+  if(!session.ids.includes(id))return;
+  ui.focus={...session,ids:[id],single:true};
+ }
  if(cmd==='exit'){ui.focus=null;view='home';}
  if(cmd==='next'&&f)f.index++;
  if(cmd==='complete'&&f){
@@ -285,7 +308,7 @@ function routineAction(action){
   if(habit&&(scheduleAt(habit,f.day)?.quantitative||habit.logs[f.day])){
    view='habits';ui.day=f.day;ui.id=current;ui.screen='check';ui.session=sessions(habit.logs[f.day]).length;
   }else{
-   run(async()=>{await save(a?finish(profile,a.id):completeRoutine(profile,[current],f.day));f.index++;});
+   run(async()=>{await save(a?finish(profile,a.id):completeRoutine(profile,[current],f.day));if(f.single)ui.focus=null;else f.index++;});
    return;
   }
  }
@@ -564,6 +587,22 @@ if('serviceWorker'in navigator&&(env.PROD||location.port==='4178'||location.port
 }
 render();
 if(configured){busy=true;render();import('./cloud.js').then(m=>m.connectCloud(config,env.VITE_OWNER_UID)).then(c=>{cloud=c;let first=true;c.watch(async u=>{if(first){first=false;try{if(u?.uid===c.owner){user=u;await loadScope('cloud','cloud:'+config.projectId+':'+u.uid);}else if(u){await c.logout();notice='Dit account is niet de eigenaar.';}}catch(e){notice=e.message;}finally{busy=false;render();}return;}if(mode==='cloud'&&u?.uid!==c.owner){resetDevelopment();epoch++;key=profile=record=remote=photoData=null;scope=mode=user=null;dirtyForm=false;notice='Je bent afgemeld.';render();}});}).catch(e=>{busy=false;notice='Firebase kon niet starten: '+e.message;render();});}
+
+// Keep the live block and suggested gaps current without replacing a form or
+// interrupting a keyboard user, pointer drag or open dialog.
+function refreshTimeline(){
+ if(document.hidden||busy||!profile||view!=='home'||executionUI.focus)return;
+ const section=root.querySelector('[data-timeline]');
+ if(!section||section.matches(':focus-within,:active')||root.querySelector('dialog[open],.drop-here'))return;
+ const today=localDate();
+ if(section.dataset.timeline!==today)return;
+ const template=document.createElement('template');
+ template.innerHTML=timeline(profile,today,today);
+ const next=template.content.firstElementChild;
+ if(!section.isEqualNode(next))section.replaceWith(next);
+}
+setInterval(refreshTimeline,60000);
+document.addEventListener('visibilitychange',refreshTimeline);
 
 // Installed apps can stay in memory across midnight. Preserve an open form or a specific date.
 document.addEventListener('visibilitychange',()=>{

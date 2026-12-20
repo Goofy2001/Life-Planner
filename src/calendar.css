@@ -16,7 +16,7 @@ body,.workspace,.workspace>header{background:#fffefa;color:var(--ink)}
 .day-heading h1,.page-title h1,.gate-card h1{font-family:Georgia,'Times New Roman',serif;font-weight:500;letter-spacing:-.046em;font-size:clamp(2rem,3vw,2.7rem)}
 .day-buttons,.cal-toolbar,.week-note,.time-load,.section-nav,.cal-ranges,.time-pair{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .day-buttons{justify-content:flex-end}
-.day-buttons .primary{display:inline-flex;align-items:center;gap:5px}
+.day-buttons [data-action="rt-focus"]{display:inline-flex;align-items:center;gap:5px}
 .day-buttons svg{width:16px;height:16px}
 .date-strip{background:var(--paper);border:0;border-radius:14px;padding:7px;margin:0 0 24px}
 .date-strip .day-cell{border-radius:10px}
@@ -69,14 +69,10 @@ body,.workspace,.workspace>header{background:#fffefa;color:var(--ink)}
 .cal-ghost{position:fixed;top:0;left:0;z-index:90;pointer-events:none;background:#154f40;color:white;padding:10px 16px;border-radius:8px;max-width:210px;font-size:.81rem;overflow-wrap:anywhere}
 .day-jumps{display:none}
 .planner :is(.time-section,.plan-daily,.plan-actions,.targets){scroll-margin-top:82px}
-.planner .one-thing button{min-width:0;max-width:100%}
 .time-section{padding-bottom:20px;border-bottom:1px solid var(--line);margin-bottom:20px}
 .time-section .section-line{margin:0}
 .time-load{margin-bottom:8px}
 .time-load button{font-size:.78rem}
-.one-thing{background:var(--sand);padding:10px 15px;display:grid;justify-items:start;gap:3px;border-radius:10px;margin-bottom:14px}
-.one-thing small{font-size:.72rem;color:#835d20;text-transform:uppercase;letter-spacing:.065em;font-weight:650}
-.one-thing button{color:#634518;min-height:28px;padding:0;text-align:left;overflow-wrap:anywhere;font-size:1rem}
 .time-row{padding:3px 0}
 .time-row .cal-block{padding:6px 12px 6px 4px;min-height:59px}
 .time-row .block-copy strong{font-size:.94rem}
@@ -115,7 +111,7 @@ body,.workspace,.workspace>header{background:#fffefa;color:var(--ink)}
  .day-jumps{display:flex;justify-content:space-around;gap:6px;margin:-12px 0 14px}
  .day-jumps button{font-size:.8rem}
  .planner .time-section{order:-6}
- .planner .plan-actions{order:-2}
+ .planner .plan-actions{order:-4}
  .planner .writing{order:6}
  .week-board{grid-template-columns:repeat(2,minmax(0,1fr))}
  .week-column{min-height:150px}
@@ -147,11 +143,99 @@ body,.workspace,.workspace>header{background:#fffefa;color:var(--ink)}
  .workspace .mobile-nav{background:#fffefa}
 }
 @media(max-width:400px){
- .workspace>header .status-pill{max-width:19%}
- .day-buttons .primary svg{display:none}
+ .workspace>header .status-pill{max-width:38%}
+ .day-buttons svg{display:none}
  .cal-toolbar .cal-link{font-size:.75rem}
  .cal-ranges button{padding-inline:6px}
  .day-heading h1{font-size:1.8rem}
  .day-heading>div:first-child{min-width:106px}
  .mobile-brand strong{display:none}
 }
+
+/* Daily planning and the next step */
+:root{--late:#a23922;--okay:#216952;--muted:#536861}
+html{scroll-padding-block:72px 92px}
+button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{
+ outline:3px solid #287763;outline-offset:2px;box-shadow:0 0 0 2px white
+}
+.planner :is(.time-section,.plan-daily,.plan-actions,.targets){scroll-margin-top:8px}
+.day-jumps button{flex:1;min-height:42px}
+.first-day,.active-cycle{
+ background:#e8f2ea;border:1px solid #d6e7dc;color:#163f35;
+ padding:clamp(18px,2.2vw,30px);border-radius:16px;overflow-wrap:anywhere
+}
+.first-day h2,.active-cycle h2,.focus-view .focus-task h1{
+ font:500 clamp(1.65rem,2.3vw,2.15rem)/1.13 Georgia,serif;letter-spacing:-.036em;margin:0
+}
+.first-day p,.first-goal p,.active-cycle p,.focus-task p{font-size:.92rem;line-height:1.55;color:#425f56;margin:10px 0 18px}
+.first-day .cal-link,.priority-start{
+ background:var(--purple);color:white;min-height:42px;border-radius:8px;
+ padding:8px 15px;font-size:.88rem;font-weight:650
+}
+.first-day .cal-link:hover,.priority-start:hover{background:var(--purple-dark);text-decoration:none;color:white}
+.first-goal p{margin-bottom:0}
+.time-row .cal-block.is-star:not(.was-done),.plan-row.priority-row{flex-wrap:wrap;row-gap:2px;border-radius:12px}
+.plan-row.priority-row{background:var(--sand);padding:6px 12px 6px 4px;border:1px solid #eadfc8;border-left:3px solid #c58730}
+.priority-label{
+ flex:0 0 100%;display:flex;align-items:center;justify-content:space-between;
+ padding:2px 0 3px 9px;gap:6px;font-size:.78rem;color:#7a5114;font-weight:680
+}
+.priority-start{min-height:36px;font-size:.81rem;padding:6px 12px}
+.time-row .cal-block .block-copy,.priority-row .plan-name{flex:1 1 0;min-width:0}
+.time-row .cal-block .block-copy strong{font-size:1rem}
+.live-label{color:var(--purple-dark);margin-right:4px}
+.planner .cal-grip{width:32px;min-height:44px;color:#597468}
+.plan-daily.all-done{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+.all-done details{flex:1;min-width:150px}
+.all-done details[open]{flex-basis:100%}
+.all-done .day-fold summary{font-size:1rem;font-weight:660;color:var(--ink)}
+.all-done summary span{color:var(--purple);margin-left:3px;font-size:.85rem;white-space:nowrap}
+.day-side .direction progress,.focus-view progress,.active-cycle progress{height:6px;background:#d7e4dc;accent-color:var(--purple)}
+.day-side .direction progress::-webkit-progress-bar,.focus-view progress::-webkit-progress-bar,.active-cycle progress::-webkit-progress-bar{background:#d7e4dc}
+.active-cycle{margin-bottom:18px}
+.active-cycle>small,.focus-task small{display:block;color:var(--purple);font-weight:680;letter-spacing:.035em;margin-bottom:10px}
+.active-cycle .cycle-progress{margin-top:20px}
+.active-cycle .cycle-progress>div{display:flex;flex-wrap:wrap;gap:6px;justify-content:space-between;font-size:.88rem;color:#37594e}
+.active-cycle progress{width:100%;border:0;border-radius:4px;overflow:hidden}
+.active-cycle progress::-webkit-progress-value{background:var(--purple)}
+.active-cycle .actions{margin:0}
+.focus-view .focus-task{margin:24px 0;padding:28px 18px;background:var(--paper);border-radius:14px;overflow-wrap:anywhere}
+.focus-task p{margin-bottom:0;white-space:pre-wrap}
+dialog.rt-editor small{color:var(--muted);font-size:.84rem;line-height:1.45}
+dialog[open]{margin:auto;inset:0;max-height:90dvh;overflow-y:auto;overscroll-behavior:contain}
+dialog.rt-editor label,dialog.rt-editor p{color:var(--ink)}
+dialog.rt-editor :is(input,select,textarea){border-color:#aabbb3;accent-color:var(--purple)}
+dialog.rt-editor :is(input,select,textarea):focus{outline-color:var(--purple);box-shadow:0 0 0 3px #dcefe4}
+dialog.rt-editor .actions button,.focus-view button,.active-cycle button{min-height:44px}
+@media(max-width:760px){
+ dialog.rt-editor{width:100%;max-width:100%;padding:20px 20px max(20px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;margin:auto auto 0}
+ .workspace>header .user-circle{width:38px;height:38px;min-height:38px}
+ .planner .time-section{margin-bottom:14px;padding-bottom:14px}
+ .day-jumps{margin-bottom:6px;gap:2px}
+ .day-jumps button{font-size:.78rem;padding-inline:0}
+ .plan-row.priority-row{column-gap:4px}
+ .day-buttons .primary,.day-buttons .secondary,.priority-start{min-height:40px}
+ .time-row .cal-block .task-box,.planner .task-box{min-height:42px}
+ .planner .plan-row{column-gap:6px}
+ .plan-row .row-menu>summary{min-height:42px}
+ .date-strip .change-week{min-height:48px}
+ .planner .cal-gap{min-height:42px}
+ .active-cycle .actions{flex-wrap:wrap}
+}
+@media(max-width:359px){
+ .mobile-nav nav .nav{font-size:.625rem}
+ .day-heading{flex-wrap:wrap}
+ .day-buttons .primary,.day-buttons .secondary{padding-inline:7px}
+}
+@media(prefers-reduced-motion:reduce){
+ *,*::before,*::after{scroll-behavior:auto!important;transition-duration:0s!important;animation-duration:0s!important}
+}
+
+.time-editor .no-time{justify-self:start;min-height:40px;padding:6px 12px;border-radius:8px;background:var(--paper)}
+.time-editor .no-time[aria-pressed=true]{background:var(--tint);color:var(--purple-dark)}
+.time-editor .check-label:has(input:disabled){color:var(--muted)}
+.status-pill .dot{display:inline-block;margin-right:5px}
+.planner .targets.all-done{margin-block:-12px 22px}
+.targets.all-done .day-fold summary{font-size:.92rem}
+.active-cycle .actions button,.focus-view .rt-line button{white-space:normal}
+.focus-view .rt-line{gap:8px}

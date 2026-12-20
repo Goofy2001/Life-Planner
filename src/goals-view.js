@@ -77,7 +77,7 @@ function goalList(p,f,today){
    ${tab('active','Actief',active.length,f.status==='active'&&!f.gap)}
    ${tab('gap','Zonder stap',without.length,!!f.gap)}
   </div>
-  ${f.gap?'<p class="gap-note">Actieve doelen zonder open actie of actieve gewoonte.</p>':''}
+  ${f.gap?'<p class="gap-note" role="status">Actieve doelen zonder open actie of actieve gewoonte.</p>':''}
   <form id="goal-filter">
    <div class="form-grid">${input('Zoeken','q',f.q||'','placeholder="Titel, motivatie, notities…"')}
     ${select('Domein','domain',[['','Alle domeinen'],...p.mandala.domains.map((d,i)=>[d.id,d.title||`Domein ${i+1}`])],f.domain||'')}
@@ -92,7 +92,7 @@ function goalList(p,f,today){
    items.sort((a,b)=>Number(b.status==='active')-Number(a.status==='active')||Number(b.priority==='high')-Number(a.priority==='high'));
    return `<details class="compact-group" data-ux-key="goals-${d.id}-${esc(JSON.stringify(f))}" ${domainAccent([d.id])}
     ${rows.length<14||f.status||f.q||f.priority||f.domain?'open':''}>
-    <summary>${esc(d.title||`Domein ${i+1}`)} <span>${n&&!f.status?n+' actief · ':''}${items.length}</span></summary>
+    <summary>${esc(d.title||`Domein ${i+1}`)} <span>${!f.status?n+' van '+items.length+' actief':items.length}</span></summary>
     ${items.map(render).join('')}</details>`;
   }).join('')}</div>
   ${rows.length?'':`<p class="day-empty">${f.gap?'Geen actieve doelen zonder volgende stap.':links.size?'Geen doelen met deze filters.':'Kies + Doel om je eerste doel toe te voegen.'}</p>`}`;
