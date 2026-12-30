@@ -1,25 +1,23 @@
-import {calendar,timeline,period,editBlock,bindMoves,place,swap,finish} from './calendar.js';
+import {renderWorkspace} from './workspaces.js';
+import {timeline,period,editBlock,bindMoves,place,swap,finish} from './calendar.js';
 import {sessions} from './execution.js';
-import {renderPlanner,renderToday,captureAction,planAction} from './planner.js';
-import {focusView,todayList,queue,completeRoutine,moveHabit,updateMany,opt} from './routines.js';
+import {captureAction,planAction} from './planner.js';
+import {todayList,queue,completeRoutine,moveHabit,updateMany,opt} from './routines.js';
 import {enhanceCycleEditor} from './cycle-editor.js';
 import {refreshGoalPickers} from './goal-picker.js';
 import {captureUX,simplifyWorkspace} from './ux.js';
-import {sectionNav,desktopNav,mobileNav,renderMore,formatDateTyping} from './navigation.js';
+import {routeFor,pathFor,routeState,currentRoute,activeTab,pageTitle,sectionNav,desktopNav,mobileNav,renderMore,formatDateTyping} from './navigation.js';
 import {searchIndex,renderSearch,renderSearchResults} from './search.js';
 import {editEvent,editChapter,archiveJourney,recordVision} from './journey.js';
-import {renderJourney,eventValues,chapterValues} from './journey-view.js';
+import {eventValues,chapterValues} from './journey-view.js';
 import {editCycle,activateCycle,reviewCycle,finishCycle,archiveCycle} from './cycles.js';
-import {renderCycles,cycleValues,reviewValues} from './cycles-view.js';
+import {cycleValues,reviewValues} from './cycles-view.js';
 import {editReflection,periodStart,PERIODIC} from './reflections.js';
-import {renderReflections,reflectionValues} from './reflections-view.js';
+import {reflectionValues} from './reflections-view.js';
 import {editAchievement,editMeasurement} from './achievements.js';
-import {renderAchievements,renderAchievementLinks} from './achievements-view.js';
 import {actionGroup,filterActions,scheduleFields,planHabitState,HABIT_STATES,habitModeFor,editHabit,logHabit,editAction,localDate,addDays,subtasksFromText,scheduleAt} from './execution.js';
-import {renderHabits,renderActions,renderGoalExecution,quickKind} from './execution-view.js';
+import {quickKind} from './execution-view.js';
 import {saveGoal,editMandalaItem,setGoalStatus,editPrinciple,goalDetails,parseDateBE} from './goals.js';
-import {renderGoals,renderPrinciples} from './goals-view.js';
-import {renderMandala} from './mandala-view.js';
 import {VERSION,MAX_CIPHER,MAX_BACKUP,defaultProfile,dateBE,validateProfile,syncDecision,backupFile,parseBackup} from './model.js';
 import {newSalt,derive,seal,open,sealPhoto,openPhoto} from './crypto.js';
 import {readLocal,writeLocal} from './storage.js';
@@ -48,10 +46,39 @@ const field=(label,name,value,extra='')=>`<label>${label}<input name="${name}" v
 const textfield=(label,name,value,max)=>`<label>${label}<textarea name="${name}" maxlength="${max}" rows="4">${esc(value)}</textarea></label>`;
 let quickActionDraft='',draftDay='',renderedDay='';
 const banner=()=>`${notice?`<div class="notice" role="status">${esc(notice)}</div>`:''}${reloadPending||updateReady?`<div class="notice update">${reloadPending?'Nieuwe versie actief. Herlaad om bij te werken.':'Nieuwe versie beschikbaar.'} ${btn('update',reloadPending?'Herlaad applicatie':'Update installeren')}</div>`:''}`;
+// Route changes reset transient editors without touching vault data or saved preferences.
+function openRoute(id){
+ const {view:next,...options}=routeState(id);
+ if(view!==next)resetSearch();
+ view=next;
+ journeyUI={};cycleUI={};reflectionUI={};achievementUI={};
+ resetExecution();Object.assign(executionUI,options);
+ mandalaSelection=goalSelection=principleSelection=returnGoal=null;
+ if(id==='goals')goalFilter={};
+ dirtyForm=false;notice='';
+}
+function navigate(id){
+ if(!discard())return false;
+ if(['home','day'].includes(id)&&quickActionDraft.trim()&&draftDay!==localDate()){
+  if(!confirm('Niet-opgeslagen actie voor '+dateBE(draftDay)+' verwerpen?'))return false;
+  quickActionDraft='';
+ }
+ openRoute(id);
+ render();window.scrollTo(0,0);
+ if(view==='search')root.querySelector('#global-query')?.focus();
+ else root.querySelector('#main-content')?.focus({preventScroll:true});
+ return true;
+}
+window.addEventListener('popstate',()=>{
+ if(!profile)return;
+ if(busy||root.querySelector('dialog[open]')||!navigate(routeFor(location.pathname))){
+  history.pushState(null,'',pathFor(currentRoute(view,executionUI)));
+ }
+});
 function render(){
  const previousUX=captureUX(root);
  const oldNavTop=root.querySelector('.desktop-nav')?.scrollTop??0;
- if(!profile){root.innerHTML=`<main class="gate"><section class="gate-card">${brand()}
+ if(!profile){document.title='Life Tracker';root.innerHTML=`<main class="gate"><section class="gate-card">${brand()}
  ${banner()}${!mode?`<h1>Aanmelden</h1>${configured?btn('google','Verder met Google','primary'): '<div class="muted-box">Firebase is nog niet geconfigureerd. De demo werkt zonder cloud.</div>'}${btn('demo','Lokale demo','secondary')}${installEvent?btn('install','App installeren','quiet'):''}`:`<h2>${record||remote?'Ontgrendel je kluis':'Maak je kluis aan'}</h2><p>${mode==='demo'?'Gegevens blijven in deze browser.':'Alleen het ingestelde Google-account heeft toegang.'} ${record||remote?'Voer je bestaande wachtzin in.':'Kies een lange unieke wachtzin. Bewaar die veilig. Zonder wachtzin kun je de kluis niet herstellen.'}</p>${mode==='cloud'&&!record&&!remoteKnown?'<div class="muted-box">Cloudstatus nog onbekend. Verbind met internet vóór de eerste toegang.</div>':''}<form id="unlock-form"><label>Wachtzin<input name="pass" type="password" minlength="12" maxlength="1024" autocomplete="${record||remote?'current-password':'new-password'}" required></label>${!record&&!remote?'<label>Herhaal wachtzin<input name="confirm" type="password" minlength="12" maxlength="1024" autocomplete="new-password" required></label>':''}<button class="primary" ${busy||mode==='cloud'&&!record&&!remoteKnown?'disabled':''}>${record||remote?'Ontgrendelen':'Kluis aanmaken'}</button></form>${mode==='cloud'&&!record&&!remoteKnown?btn('reload-vault','Cloud opnieuw controleren'):''}${btn('leave',mode==='cloud'?'Afmelden':'Terug','quiet')}`}</section><footer>${mode==='demo'?'Lokale demo · ':''}${VERSION}</footer></main>`;return;}
  renderedDay=localDate();
  if(quickActionDraft.trim()&&draftDay&&draftDay!==renderedDay&&view==='home'&&!executionUI.plannerDay){
@@ -59,29 +86,27 @@ function render(){
   else draftDay=renderedDay;
  }
  if(executionUI.lightDay!==localDate())executionUI.light=false;
- const label=mode==='demo'?'Lokale demo':status;const navHTML=desktopNav(view,icon);
- let content='';
- if(view==='home'){
-  if(executionUI.focus)content=focusView(profile,executionUI.focus);
-  else if(executionUI.fullDay||executionUI.plannerDay)content=renderPlanner(profile,executionUI,quickActionDraft,localDate(),icon);
-  else content=renderToday(profile,executionUI,quickActionDraft,new Date(),icon);
+ const label=mode==='demo'?'Lokale demo':status;const route=currentRoute(view,executionUI);
+ const path=pathFor(route);
+ if(location.pathname!==path){
+  const canonical=pathFor(routeFor(location.pathname));
+  const method=location.pathname===canonical?'pushState':'replaceState';
+  history[method](null,'',path);
  }
- if(view==='calendar')content=calendar(profile,executionUI);
+ document.title=pageTitle(route)+' · Life Tracker';
+ const navHTML=desktopNav(route,icon);
+ const inbox=activeTab(route)==='calendar'?profile.execution.actions.filter(a=>actionGroup(a,renderedDay)==='inbox').length:0;
+ let content=renderWorkspace(view,profile,{
+  execution:executionUI,draft:quickActionDraft,icon,
+  goalSelection,goalFilter,mandalaSelection,mandalaLayout,principleSelection,principleFilter,returnGoal,
+  cycle:cycleUI,achievement:achievementUI,journey:journeyUI,reflection:reflectionUI
+ });
  if(view==='more')content=renderMore(icon);
  if(view==='search'){searchRows=searchIndex(profile,searchUI);content=renderSearch(searchRows,searchUI);}
- if(view==='journey')content=renderJourney(profile,journeyUI);
- if(view==='cycles')content=renderCycles(profile,cycleUI);
- if(view==='mandala')content=renderMandala(profile,mandalaSelection,mandalaLayout)+(profile.mandala.domains.some(d=>d.goals.some(g=>g.id===mandalaSelection&&g.title))?renderGoalExecution(profile,mandalaSelection)+renderAchievementLinks(profile,'goalIds',mandalaSelection):'');
- if(view==='goals')content=renderGoals(profile,goalSelection,goalFilter)+(goalSelection&&profile.mandala.domains.some(d=>d.goals.some(g=>g.id===goalSelection&&g.title))?renderAchievementLinks(profile,'goalIds',goalSelection):'');
- if(view==='habits')content=renderHabits(profile,executionUI);
- if(view==='actions')content=renderActions(profile,executionUI)+(executionUI.screen==='edit'&&profile.execution.actions.some(a=>a.id===executionUI.id)?renderAchievementLinks(profile,'actionIds',executionUI.id):'');
- if(view==='milestones'||view==='bucket')content=renderAchievements(profile,view,achievementUI);
- if(view==='reflections'||view==='journal')content=renderReflections(profile,view,reflectionUI);
- if(view==='principles')content=renderPrinciples(profile,principleSelection,principleFilter,returnGoal);
  if(view==='user'){content=`<div class="page-title"><h1>Profiel</h1></div><article class="panel"><div class="profile-head"><div class="avatar">${photoData?`<img alt="Lokale profielfoto" src="${esc(photoData)}">`:esc((profile.name||'L').slice(0,1).toUpperCase())}</div><div><h2>${esc(profile.name||'Jouw profiel')}</h2><small>Aangemaakt op ${dateBE(profile.createdAt)}</small></div></div><div class="actions photo-actions">${btn('photo','Profielfoto kiezen')}${photoData?btn('remove-photo','Foto verwijderen'):''}<input id="photo-file" type="file" accept="image/png,image/jpeg,image/webp" hidden><small>Versleuteld, alleen op dit apparaat.</small></div><form id="profile-form">${field('Naam','name',profile.name,'maxlength="100" autocomplete="name"')}${field('Geboortedatum (dd-mm-jjjj)','birthDate',dateBE(profile.birthDate)==='—'?'':dateBE(profile.birthDate),'placeholder="dd-mm-jjjj" maxlength="10" inputmode="numeric"')}${textfield('Centrale levensvisie','vision',profile.vision,1000)}${textfield('Over mij','bio',profile.bio,3000)}<div class="actions"><button class="primary" ${busy?'disabled':''}>Profiel opslaan</button>${btn('reset-form','Wijzigingen annuleren')}</div></form></article>`;}
  if(view==='settings'){content=`<div class="page-title"><h1>Instellingen</h1></div><article class="panel"><h2>${icon('cloud')} Opslag & synchronisatie</h2><dl><dt>Modus</dt><dd>${mode==='demo'?'Lokale demo':'Firebase (privé)'}</dd><dt>Netwerk</dt><dd>${navigator.onLine?'Online':'Offline'}</dd><dt>Status</dt><dd>${esc(label)}</dd><dt>Cloudrevisie</dt><dd>${mode==='cloud'?record.baseRev:'—'}</dd><dt>Kluiscapaciteit</dt><dd>${(record.envelope.ciphertext.length/MAX_CIPHER*100).toFixed(1)}% gebruikt</dd></dl>${record.envelope.ciphertext.length/MAX_CIPHER>=.8?'<p>De kluis nadert haar opslaglimiet. Maak een back-up; verdere grote uitbreidingen kunnen geweigerd worden.</p>':''}<progress class="vault-usage" aria-label="Gebruikte kluiscapaciteit" max="${MAX_CIPHER}" value="${record.envelope.ciphertext.length}"></progress><div class="actions">${mode==='cloud'?btn('sync','Nu synchroniseren','primary'):''}${btn('persist-storage','Offline opslag beschermen')}</div></article><article class="panel"><h2>${icon('lock')} Beveiliging</h2><p>Je gegevens worden vóór opslag versleuteld. De wachtzin en sleutel worden niet bewaard.</p><div class="actions">${btn('lock','Kluis vergrendelen')}${btn('leave',mode==='cloud'?'Afmelden':'Demo verlaten')}</div></article><article class="panel"><h2>${icon('download')} Back-up & herstel</h2><p>Download een versleutelde back-up van je volledige kluis inclusief dagboek en reflecties (exclusief lokale profielfoto). Bewaar deze samen met de bijbehorende wachtzin op een veilige plaats. Herstel vervangt alle huidige kluisgegevens.</p><div class="actions">${btn('backup','Back-up downloaden','primary')}${btn('restore','Back-up herstellen')}</div><input id="backup-file" type="file" accept=".json,application/json" hidden></article><article class="panel"><h2>Applicatie</h2><dl><dt>Versie</dt><dd>${VERSION}</dd><dt>Taal & datum</dt><dd>Nederlands (België) · dd-mm-jjjj</dd></dl><div class="actions">${btn('install','App installeren')}${btn('check-update','Controleer op updates')}</div></article>${mode==='demo'?`<article class="panel"><h2>Voorbeeldgegevens</h2><p>Probeer alle modules met fictieve gegevens. Dit vervangt alleen deze lokale demokluis, nooit je cloudkluis.</p>${btn('sample-demo','Voorbeeldgegevens laden','primary')}</article>`:''}`;}
  root.innerHTML=`<div class="shell"><aside>${brand()}<nav class="desktop-nav" aria-label="Hoofdnavigatie">${navHTML}</nav></aside><div class="workspace"><header><div class="mobile-brand">${brand()}</div>
- <button type="button" class="find-desk" data-action="nav-search">${icon('search')} Zoeken <kbd>Ctrl K</kbd></button><div class="status-pill" role="status"><span class="dot ${record.dirty&&mode==='cloud'?'pending':''}"></span>${esc(label)}</div><button type="button" class="icon-btn" aria-label="Zoeken" title="Zoeken (Ctrl+K)" data-action="nav-search">${icon('search')}</button><button type="button" class="icon-btn" aria-label="Kluis vergrendelen" title="Kluis vergrendelen" data-action="lock">${icon('lock')}</button><button type="button" class="user-circle" aria-label="Alle onderdelen, profiel en instellingen" data-action="nav-more">${photoData?`<img src="${esc(photoData)}" alt="">`:esc([...profile.name.trim()][0]?.toUpperCase()||'☰')}</button></header><main class="content" id="main-content" tabindex="-1">${banner()}${conflict?`<div class="conflict" role="alert"><strong>Synchronisatieconflict</strong><p>De cloudversie verschilt van je lokale versie. Download eerst een back-up. Kies bewust welke versie behouden blijft.</p><div class="actions">${btn('backup','Lokale back-up')}${btn('remote','Cloudversie laden')}${btn('overwrite','Lokale versie behouden')}</div></div>`:''}${sectionNav(view)}${content}</main><div class="mobile-nav"><nav aria-label="Mobiele hoofdnavigatie">${mobileNav(view,icon)}</nav></div></div></div>`;
+ <button type="button" class="find-desk" data-action="nav-search">${icon('search')} Zoeken <kbd>Ctrl K</kbd></button><div class="status-pill" role="status"><span class="dot ${record.dirty&&mode==='cloud'?'pending':''}"></span>${esc(label)}</div><button type="button" class="icon-btn" aria-label="Zoeken" title="Zoeken (Ctrl+K)" data-action="nav-search">${icon('search')}</button><button type="button" class="icon-btn" aria-label="Kluis vergrendelen" title="Kluis vergrendelen" data-action="lock">${icon('lock')}</button><button type="button" class="user-circle" aria-label="Alle onderdelen, profiel en instellingen" data-action="nav-more">${photoData?`<img src="${esc(photoData)}" alt="">`:esc([...profile.name.trim()][0]?.toUpperCase()||'☰')}</button></header><main class="content" id="main-content" tabindex="-1">${banner()}${conflict?`<div class="conflict" role="alert"><strong>Synchronisatieconflict</strong><p>De cloudversie verschilt van je lokale versie. Download eerst een back-up. Kies bewust welke versie behouden blijft.</p><div class="actions">${btn('backup','Lokale back-up')}${btn('remote','Cloudversie laden')}${btn('overwrite','Lokale versie behouden')}</div></div>`:''}${executionUI.focus&&view==='home'?'':sectionNav(route,inbox)}${content}</main><div class="mobile-nav"><nav aria-label="Mobiele hoofdnavigatie">${mobileNav(route,icon)}</nav></div></div></div>`;
  simplifyWorkspace(root,view,previousUX,profile.mandala.domains);refreshConditionalFields();applyHabitSearch();const side=root.querySelector('.desktop-nav');if(side){side.scrollTop=oldNavTop;const current=side.querySelector('[aria-current="page"]');if(current&&side.clientHeight){const a=current.getBoundingClientRect(),b=side.getBoundingClientRect();if(a.bottom>b.bottom)side.scrollTop+=a.bottom-b.bottom+6;else if(a.top<b.top)side.scrollTop-=b.top-a.top+6;}}
 }
 const preferenceKeys=['domain','manageStatus','managePeriod','groupBy','orderBy','direction','density','hideDone'];
@@ -279,7 +304,7 @@ function routineAction(action){
   if(!session.ids.includes(id))return;
   ui.focus={...session,ids:[id],single:true};
  }
- if(cmd==='exit'){ui.focus=null;view='home';}
+ if(cmd==='exit'){view=f?.source==='habits'?'habits':'home';ui.focus=null;}
  if(cmd==='next'&&f)f.index++;
  if(cmd==='complete'&&f){
   if(confirm('Alle resterende eenvoudige stappen afvinken? Hoeveelheden en eerdere registraties blijven ongemoeid.')){
@@ -377,7 +402,16 @@ root.addEventListener('change',e=>{
  if(e.target.id==='list-view'&&e.target.value){
   root.querySelector('[data-action="'+e.target.value+'"]')?.click();return;
  }
- if(e.target.id==='start-routine'&&e.target.value){executionUI.focus=queue(profile,executionUI,e.target.value);render();window.scrollTo(0,0);}
+ if(e.target.id==='start-routine'&&e.target.value){
+  const fromHabits=view==='habits';
+  const session=queue(profile,fromHabits?{light:false}:executionUI,e.target.value);
+  if(fromHabits){
+   session.source='habits';
+   const ids=new Set([...root.querySelectorAll('[data-habit-row]:not([hidden])')].map(row=>row.dataset.habitRow));
+   session.ids=session.ids.filter(id=>ids.has(id));
+  }
+  executionUI.focus=session;view='home';render();window.scrollTo(0,0);
+ }
  if(e.target.name==='inspect'){executionUI.inspect=e.target.value;render();}
 });
 
@@ -464,6 +498,8 @@ function applyHabitSearch(){
    }
   }
  }
+ const routine=root.querySelector("#start-routine");
+ if(routine)routine.hidden=!!q;
  const stats=root.querySelector('.habit-stats strong');
  if(stats)stats.hidden=!!q;
  result.hidden=!q&&count>0;
@@ -506,7 +542,7 @@ function refreshConditionalFields(){
 function setStatus(){if(mode==='demo')status='Lokale demo';else if(!navigator.onLine)status=record?.dirty?'Offline · lokaal opgeslagen':'Offline';else if(conflict)status='Conflict';else if(record?.dirty)status='Wacht op synchronisatie';else status=remoteKnown?'Gesynchroniseerd':'Nog niet gecontroleerd';}
 async function loadScope(nextMode,nextScope){quickActionDraft='';resetDevelopment();epoch++;mode=nextMode;scope=nextScope;profile=key=remote=photoData=null;record=null;remoteKnown=false;conflict=false;dirtyForm=false;const token=epoch;const loaded=await readLocal(scope);if(token!==epoch)return;record=loaded;if(mode==='cloud'&&navigator.onLine&&!record){try{const fetched=await cloud.read();if(token!==epoch)return;remote=fetched;remoteKnown=true;}catch(e){notice='Cloud niet bereikbaar: '+e.message;}}setStatus();}
 async function persist(next){const token=epoch;const target=scope;if(!target)throw Error('Kluis is gesloten.');const saved=await writeLocal(target,{...record,...next},record?.generation??0);if(token!==epoch)throw Error('Kluis is ondertussen gesloten.');record=saved;}
-async function unlock(pass,confirm){const token=epoch;if(!record&&!remote&&pass!==confirm)throw Error('De wachtzinnen komen niet overeen.');if(mode==='cloud'&&!record&&!remoteKnown)throw Error('Cloudstatus onbekend.');const envelope=record?.envelope??remote;const salt=envelope?.salt??newSalt();const k=await derive(pass,salt);const p=envelope?await open(envelope,k):defaultProfile();if(token!==epoch)throw Error('Kluis is gesloten.');if(!record){await persist({envelope:envelope?{format:envelope.format,salt:envelope.salt,iv:envelope.iv,ciphertext:envelope.ciphertext}:await seal(p,k,salt),baseRev:remote?.revision??0,dirty:mode==='cloud'&&!remote});}if(token!==epoch)throw Error('Kluis is gesloten.');key=k;profile=p;photoData=null;if(record.photo){try{photoData=await openPhoto(record.photo,key);}catch{notice='Lokale profielfoto kon niet worden ontsleuteld.';}}if(token!==epoch){photoData=null;return;}view='home';mandalaSelection=null;setStatus();if(mode==='cloud')await sync();}
+async function unlock(pass,confirm){const token=epoch;if(!record&&!remote&&pass!==confirm)throw Error('De wachtzinnen komen niet overeen.');if(mode==='cloud'&&!record&&!remoteKnown)throw Error('Cloudstatus onbekend.');const envelope=record?.envelope??remote;const salt=envelope?.salt??newSalt();const k=await derive(pass,salt);const p=envelope?await open(envelope,k):defaultProfile();if(token!==epoch)throw Error('Kluis is gesloten.');if(!record){await persist({envelope:envelope?{format:envelope.format,salt:envelope.salt,iv:envelope.iv,ciphertext:envelope.ciphertext}:await seal(p,k,salt),baseRev:remote?.revision??0,dirty:mode==='cloud'&&!remote});}if(token!==epoch)throw Error('Kluis is gesloten.');key=k;profile=p;photoData=null;if(record.photo){try{photoData=await openPhoto(record.photo,key);}catch{notice='Lokale profielfoto kon niet worden ontsleuteld.';}}if(token!==epoch){photoData=null;return;}openRoute(routeFor(location.pathname));setStatus();if(mode==='cloud')await sync();}
 async function save(p,{trackVision=true}={}){const token=epoch;p=validateProfile(trackVision?recordVision(profile,p):p);const envelope=await seal(p,key,record.envelope.salt);if(token!==epoch)throw Error('Kluis is gesloten.');await persist({envelope,baseRev:record.baseRev,dirty:mode==='cloud'});profile=p;dirtyForm=false;notice='';setStatus();if(mode==='cloud')await sync();}
 const sameEnvelope=(a,b)=>a&&b&&a.salt===b.salt&&a.iv===b.iv&&a.ciphertext===b.ciphertext;
 async function sync(choice){if(mode!=='cloud'||!profile||!navigator.onLine)return;status='Synchroniseren…';const pill=root.querySelector('.status-pill');if(pill)pill.textContent=status;const token=epoch;try{const r=await cloud.read(choice?undefined:record.baseRev);if(token!==epoch)return;remote=r;remoteKnown=true;let decision=syncDecision(record,r);if(decision==='conflict'&&record.dirty&&sameEnvelope(record.envelope,r)){await persist({envelope:record.envelope,baseRev:r.revision,dirty:false});decision='noop';}if(choice==='remote'){if(!r)throw Error('Geen cloudversie beschikbaar.');decision='pull';}if(choice==='overwrite'){if(r)downloadBackup(r,'life-tracker-cloud');const rev=await cloud.push(record.envelope,r?.revision??0);if(token!==epoch)return;await persist({envelope:record.envelope,baseRev:rev,dirty:false});decision='noop';}if(decision==='conflict'){conflict=true;return;}if(decision==='pull'){if(!r)throw Error('Cloudkluis ontbreekt.');let nextKey=key;if(r.salt!==record.envelope.salt){if(choice!=='remote'){conflict=true;notice='Cloudkluis heeft een andere sleutel. Maak een lokale back-up voordat je een versie kiest.';return;}const pass=await passwordDialog('Wachtzin van de cloudkluis');if(pass===null)return;nextKey=await derive(pass,r.salt);}const p=await open(r,nextKey);const nextPhoto=nextKey!==key?(photoData?await sealPhoto(photoData,nextKey):null):record.photo??null;if(token!==epoch)return;const {format,salt,iv,ciphertext}=r;await persist({envelope:{format,salt,iv,ciphertext},baseRev:r.revision,dirty:false,photo:nextPhoto});key=nextKey;profile=p;}if(decision==='push'){const rev=await cloud.push(record.envelope,record.baseRev);if(token!==epoch)return;await persist({envelope:record.envelope,baseRev:rev,dirty:false});}conflict=false;}catch(e){if(e.code==='life/conflict')conflict=true;remoteKnown=false;notice='Synchronisatie niet voltooid. Je lokale gegevens blijven bewaard: '+e.message;status='Synchronisatie mislukt';return;}finally{if(status!=='Synchronisatie mislukt')setStatus();}}
@@ -555,18 +591,19 @@ root.addEventListener('submit',e=>{e.preventDefault();const f=new FormData(e.tar
   if(!filterActions(profile,executionUI.filter??{group:'today'}).some(x=>x.id===saved.id))
    executionUI.filter={group:actionGroup(saved)};
  }});return;}if(e.target.id==='goal-filter'){const filter=Object.fromEntries(f);if(goalFilter.gap&&filter.status==='active')filter.gap=true;goalFilter=filter;render();return;}if(e.target.id==='principle-filter'){principleFilter={...Object.fromEntries(f),favorite:f.get('favorite')==='yes'};render();return;}if(e.target.id==='goal-form'){const id=e.target.dataset.id;run(()=>save(saveGoal(profile,id,{...Object.fromEntries(f),targetDate:parseDateBE(String(f.get('targetDate')))})));return;}if(e.target.id==='principle-form'){const id=e.target.dataset.id;run(async()=>{const p=editPrinciple(profile,id==='new'?null:id,{goalId:String(f.get('goalId')),statement:String(f.get('statement')),favorite:f.get('favorite')==='yes',archived:f.get('archived')==='yes'});await save(p);if(id==='new'){if(returnGoal){view='goals';goalSelection=returnGoal;returnGoal=null;}principleSelection=null;}});return;}if(e.target.id==='unlock-form')run(()=>unlock(f.get('pass'),f.get('confirm')));if(e.target.id==='mandala-form'){const id=e.target.dataset.id;run(()=>{const p={...profile,updatedAt:new Date().toISOString()};if(id==='vision')p.vision=String(f.get('vision')).trim();else return save(editMandalaItem(profile,id,String(f.get('title')),String(f.get('description'))));return save(p);});}if(e.target.id==='profile-form'){const date=String(f.get('birthDate')).trim();const m=/^(\d{2})-(\d{2})-(\d{4})$/.exec(date);if(date&&!m){notice='Gebruik dd-mm-jjjj voor de geboortedatum.';const n=root.querySelector('.notice');if(n)n.textContent=notice;else e.target.insertAdjacentHTML('beforebegin',`<div class="notice" role="alert">${esc(notice)}</div>`);return;}const p={...profile,name:f.get('name').trim(),birthDate:m?`${m[3]}-${m[2]}-${m[1]}`:'',vision:f.get('vision'),bio:f.get('bio'),updatedAt:new Date().toISOString()};try{validateProfile(p);}catch(err){alert(err.message);return;}run(()=>save(p));}});
-root.addEventListener('click',e=>{const action=e.target.closest('[data-action]')?.dataset.action;if(!action||busy)return;
+root.addEventListener('click',e=>{
+ if(e.target.closest('a.nav')){
+  if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;
+  e.preventDefault();
+ }
+ const action=e.target.closest('[data-action]')?.dataset.action;if(!action||busy)return;
  if(quickActionDraft.trim()&&['lock','leave','update','restore','sample-demo','remote'].includes(action)){
   if(!confirm('Niet-opgeslagen actie verwerpen?'))return;
   quickActionDraft='';
  }
  if(action.startsWith('cal-')){calAction(action);return;}if(action.startsWith('plan-')){plannerAction(action);return;}if(action.startsWith('rt-')){routineAction(action);return;}if(view==='search'&&!action.startsWith('nav-'))resetSearch();if(action.startsWith('quick-')){if(!discard())return;dirtyForm=false;notice='';if(action==='quick-action'){resetExecution();view='actions';executionUI.screen='edit';executionUI.id='new';}else if(action==='quick-journal'||action==='quick-reflection'){view=action==='quick-journal'?'journal':'reflections';reflectionUI={screen:'edit',id:'new',type:action==='quick-journal'?'journal':'daily'};if(action==='quick-reflection'){const existing=profile.reflections.entries.find(x=>x.type==='daily'&&x.date===localDate());if(existing)reflectionUI={screen:existing.archived?'detail':'edit',id:existing.id,type:'daily'};}}render();window.scrollTo(0,0);return;}if(action.startsWith('journey-')){if(!discard())return;dirtyForm=false;notice='';view='journey';if(action==='journey-list')journeyUI={};else if(action==='journey-next'||action==='journey-prev')journeyUI={...journeyUI,page:Math.max(0,(journeyUI.page??0)+(action==='journey-next'?1:-1))};else if(action==='journey-chapters'||action==='journey-chapters-archive')journeyUI={screen:'chapters',archived:action.endsWith('-archive')};else if(action==='journey-year')journeyUI={screen:'year'};else if(action==='journey-visions')journeyUI={screen:'visions'};else if(action==='journey-event-new'||action==='journey-chapter-new')journeyUI={screen:action.includes('event')?'event-edit':'chapter-edit'};else{const m=/^journey-(?:(edit|archive)-)?(event|chapter|vision)-((?:ev|ch|vi)-[a-f0-9-]{36})$/.exec(action);if(!m)return;const [,op,kind,id]=m;if(op==='archive'){const k=kind==='event'?'events':'chapters',item=profile.journey[k].find(x=>x.id===id);if(!item)return;run(async()=>{await save(archiveJourney(profile,k,id,!item.archived));journeyUI={screen:kind,id};});return;}journeyUI={screen:op==='edit'?kind+'-edit':kind,id};}render();window.scrollTo(0,0);return;}if(action.startsWith('cycle-')){if(!discard())return;dirtyForm=false;notice='';view='cycles';if(action==='cycle-new')cycleUI={screen:'edit'};else if(action==='cycle-back'||action==='cycle-list')cycleUI={};else if(action==='cycle-archived')cycleUI={archived:true};else{const m=/^cycle-(open|edit|activate|finish|cancel|archive)-(c-[a-f0-9-]{36})$/.exec(action),w=/^cycle-week-(\d+)-(c-[a-f0-9-]{36})$/.exec(action);if(w)cycleUI={screen:'week',week:Number(w[1]),id:w[2]};else if(m){const [,op,id]=m;const c=profile.cycles.items.find(x=>x.id===id);if(!c)return;if(op==='activate'||op==='archive'){run(async()=>{await save(op==='activate'?activateCycle(profile,id):archiveCycle(profile,id,!c.archived));cycleUI={screen:'detail',id};});return;}cycleUI={screen:op==='open'?'detail':op==='edit'?'edit':'finish',id,...(['finish','cancel'].includes(op)?{status:op==='finish'?'completed':'cancelled'}:{})};}}render();window.scrollTo(0,0);return;}if(action.startsWith('reflect-')){if(!discard())return;dirtyForm=false;notice='';if(action==='reflect-back'){reflectionUI={...reflectionUI,screen:null,id:null};}else if(action==='reflect-reset'){reflectionUI={};}else if(action==='reflect-prev'){reflectionUI.page=Math.max(0,(reflectionUI.page??0)-1);}else if(action==='reflect-next'){reflectionUI.page=(reflectionUI.page??0)+1;}else if(action==='reflect-insights'){reflectionUI.screen='insights';}else if(action.startsWith('reflect-new-')){const type=action.slice(12);view=PERIODIC.includes(type)?'reflections':'journal';const current=PERIODIC.includes(type)&&profile.reflections.entries.find(x=>x.type===type&&x.date===periodStart(type,localDate()));
- reflectionUI={screen:current?.archived?'detail':'edit',id:current?.id??'new',type};}else if(action.startsWith('reflect-open-')||action.startsWith('reflect-edit-')){const x=profile.reflections.entries.find(x=>x.id===action.slice(13));if(!x)return;const nextView=PERIODIC.includes(x.type)?'reflections':'journal';if(view!==nextView)reflectionUI={};view=nextView;reflectionUI={...reflectionUI,screen:action.startsWith('reflect-open-')?'detail':'edit',id:x.id,type:x.type};}else if(action.startsWith('reflect-archive-')){const x=profile.reflections.entries.find(x=>x.id===action.slice(16));if(!x)return;if(confirm(x.archived?'Reflectie heropenen?':'Reflectie archiveren?'))run(()=>save(editReflection(profile,x.id,{...x,archived:!x.archived})));return;}render();window.scrollTo(0,0);return;}if(action.startsWith('nav-')){if(!discard())return;
- if(action==='nav-home'&&quickActionDraft.trim()&&draftDay!==localDate()){
-  if(!confirm('Niet-opgeslagen actie voor '+dateBE(draftDay)+' verwerpen?'))return;
-  quickActionDraft='';
- }
- dirtyForm=false;const next=action.slice(4);if(view!==next)resetSearch();view=next;journeyUI={};cycleUI={};reflectionUI={};achievementUI={};resetExecution();mandalaSelection=null;goalSelection=principleSelection=returnGoal=null;notice='';render();window.scrollTo(0,0);if(view==='search')root.querySelector('#global-query')?.focus();else root.querySelector('#main-content')?.focus({preventScroll:true});return;}if(action.startsWith('ach-')){if(!discard())return;dirtyForm=false;notice='';const match=/^ach-(open|edit|archive|restore|back|reset|new)-(milestones|bucket)(?:-(.*))?$/.exec(action);const log=/^ach-(log|remove)-(m-[a-f0-9-]{36})-(new|r-[a-f0-9-]{36})$/.exec(action);if(log){const [,op,id,r]=log;view='milestones';if(op==='remove'){if(confirm('Deze meting definitief verwijderen?'))run(async()=>{await save(editMeasurement(profile,id,r,null));achievementUI={screen:'detail',id,filter:achievementUI.filter};});return;}achievementUI={screen:'log',id,recordId:r,filter:achievementUI.filter};}else if(match){const [,op,k,id]=match;const filter=view===k?achievementUI.filter:undefined;view=k;if(op==='archive'||op==='restore'){const x=profile.achievements[k].find(x=>x.id===id);if(!x)return;if(confirm(op==='archive'?'Dit item archiveren?':'Dit item herstellen naar de vorige status?'))run(async()=>{await save(editAchievement(profile,k,id,{...x,status:op==='archive'?'archived':x.archivedFrom}));achievementUI={screen:'detail',id,filter};});return;}if(op==='new'){const type=id?.startsWith('goal-')?'goalIds':'actionIds',link=id?.slice(type==='goalIds'?5:7);achievementUI={screen:'edit',id:'new',[type]:[link],filter};}else if(op==='back'||op==='reset'){achievementUI=op==='back'?{filter}:{};}else achievementUI={screen:op==='open'?'detail':'edit',id,filter};}render();window.scrollTo(0,0);return;}if(action==='exec-fold')return;if(action.startsWith('exec-')){if(!discard())return;dirtyForm=false;notice='';const go=(screen,id)=>{executionUI.screen=screen;executionUI.id=id;};if(action==='exec-back'){if(executionUI.fromGoal){executionUI.fromGoal=false;view='goals';}else if(executionUI.returnCalendar){executionUI.returnCalendar=false;view='calendar';}else if(executionUI.focus||executionUI.fromPlan)view='home';executionUI.fromPlan=false;executionUI.session=0;go(null,null);}else if(action.startsWith('exec-hmode-')){executionUI.session=0;if(view!=='habits'){resetExecution();view='habits';}
+ reflectionUI={screen:current?.archived?'detail':'edit',id:current?.id??'new',type};}else if(action.startsWith('reflect-open-')||action.startsWith('reflect-edit-')){const x=profile.reflections.entries.find(x=>x.id===action.slice(13));if(!x)return;const nextView=PERIODIC.includes(x.type)?'reflections':'journal';if(view!==nextView)reflectionUI={};view=nextView;reflectionUI={...reflectionUI,screen:action.startsWith('reflect-open-')?'detail':'edit',id:x.id,type:x.type};}else if(action.startsWith('reflect-archive-')){const x=profile.reflections.entries.find(x=>x.id===action.slice(16));if(!x)return;if(confirm(x.archived?'Reflectie heropenen?':'Reflectie archiveren?'))run(()=>save(editReflection(profile,x.id,{...x,archived:!x.archived})));return;}render();window.scrollTo(0,0);return;}if(action.startsWith('nav-')){navigate(action.slice(4));return;}
+ if(action.startsWith('ach-')){if(!discard())return;dirtyForm=false;notice='';const match=/^ach-(open|edit|archive|restore|back|reset|new)-(milestones|bucket)(?:-(.*))?$/.exec(action);const log=/^ach-(log|remove)-(m-[a-f0-9-]{36})-(new|r-[a-f0-9-]{36})$/.exec(action);if(log){const [,op,id,r]=log;view='milestones';if(op==='remove'){if(confirm('Deze meting definitief verwijderen?'))run(async()=>{await save(editMeasurement(profile,id,r,null));achievementUI={screen:'detail',id,filter:achievementUI.filter};});return;}achievementUI={screen:'log',id,recordId:r,filter:achievementUI.filter};}else if(match){const [,op,k,id]=match;const filter=view===k?achievementUI.filter:undefined;view=k;if(op==='archive'||op==='restore'){const x=profile.achievements[k].find(x=>x.id===id);if(!x)return;if(confirm(op==='archive'?'Dit item archiveren?':'Dit item herstellen naar de vorige status?'))run(async()=>{await save(editAchievement(profile,k,id,{...x,status:op==='archive'?'archived':x.archivedFrom}));achievementUI={screen:'detail',id,filter};});return;}if(op==='new'){const type=id?.startsWith('goal-')?'goalIds':'actionIds',link=id?.slice(type==='goalIds'?5:7);achievementUI={screen:'edit',id:'new',[type]:[link],filter};}else if(op==='back'||op==='reset'){achievementUI=op==='back'?{filter}:{};}else achievementUI={screen:op==='open'?'detail':'edit',id,filter};}render();window.scrollTo(0,0);return;}if(action==='exec-fold')return;if(action.startsWith('exec-')){if(!discard())return;dirtyForm=false;notice='';const go=(screen,id)=>{executionUI.screen=screen;executionUI.id=id;};if(action==='exec-back'){if(executionUI.fromGoal){executionUI.fromGoal=false;view='goals';}else if(executionUI.returnCalendar){executionUI.returnCalendar=false;view='calendar';}else if(executionUI.focus||executionUI.fromPlan)view='home';executionUI.fromPlan=false;executionUI.session=0;go(null,null);}else if(action.startsWith('exec-hmode-')){executionUI.session=0;if(view!=='habits'){resetExecution();view='habits';}
  executionUI.habitMode=action.slice(11);executionUI.habitQuery='';go(null,null);
  }else if(action.startsWith('exec-period-')){executionUI.day=action.slice(12);
  }else if(action.startsWith('exec-state-')){updateHabitState(action.slice(11));return;}else if(action==='exec-weekprev'||action==='exec-weeknext'){const next=addDays(executionUI.day,action==='exec-weekprev'?-7:7);executionUI.day=next>localDate()?localDate():next;}else if(action.startsWith('exec-day-')||action.startsWith('exec-undo-')){const dated=action.startsWith('exec-day-'),d=dated?action.slice(9,19):executionUI.day,id=dated?action.slice(20):action.slice(10),h=profile.execution.habits.find(x=>x.id===id),k=h&&quickKind(h,d,localDate());if(k!=='quick'&&k!=='undo')return;const done={state:'done',amount:1,note:''};

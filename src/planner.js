@@ -5,7 +5,6 @@ import {addDays,localDate,filterActions,editAction,habitDay,habitRelevant,nowPar
 import {allGoals,validDate} from './goals.js';
 import {dateBE} from './model.js';
 import {cycleDay,cycleEnd} from './cycles.js';
-import {periodStart} from './reflections.js';
 import {opt,pace} from './routines.js';
 import {weekDays,habitControl,plannerActions} from './execution-view.js';
 
@@ -230,49 +229,21 @@ function targets(plan,day,today,ui){
  ${fold('met-'+day+freq,'Behaald',rows.filter(x=>x.pr.status==='done'),render)}
  </section>`;
 }
-function direction(p,today,links){
- const cycle=p.cycles.items.find(x=>x.status==='active'&&!x.archived);
- const active=cycle?cycle.goalIds.map(id=>links.find(x=>x.g.id===id)).filter(x=>x&&!['archived','completed'].includes(x.g.status))
-  :links.filter(x=>x.g.status==='active').sort((a,b)=>Number(b.g.priority==='high')-Number(a.g.priority==='high')).slice(0,3);
- if(!cycle&&!active.length)return '';
- const week=cycle?Math.ceil(cycleDay(cycle,today)/7):0;
- const reviewDue=cycle&&today>=cycle.start&&!cycle.reviews.some(r=>r.week===week)&&cycleDay(cycle,today)%7===0;
- return `<section class="day-section direction"><div class="section-line">
-  <h2>${cycle?'90 dagen':'Actieve doelen'}</h2>${button(cycle?'cycle-open-'+cycle.id:'nav-goals',cycle?'Naar cyclus →':'Alle doelen →')}</div>
-  ${cycle?`<strong>${esc(cycle.title)}</strong><small>${cycleEnd(cycle.start)<today?'Afgelopen op '+dateBE(cycleEnd(cycle.start)):'Dag '+cycleDay(cycle,today)+' van 90'}</small><progress max="90" value="${cycleDay(cycle,today)}" aria-label="Cyclusdagen"></progress>`:''}
-  ${active.map(({g,next,routines,missing})=>`<div class="plan-row"><button type="button" class="plan-name" data-action="goal-open-${g.id}">${esc(g.title)}
-   ${missing?'':`<small>${esc(next?next.title:routines[0].title)}</small>`}</button>
-   ${missing?button('plan-goal-'+g.id,'+ Actie'):next&&!taskDate(next)?button('plan-move-'+today+'-'+next.id,'Vandaag'):''}</div>`).join('')}
- ${cycle&&today>=cycleEnd(cycle.start)?button('cycle-finish-'+cycle.id,'Eindevaluatie invullen'):
-    reviewDue?button('cycle-week-'+week+'-'+cycle.id,'Week '+week+' evalueren'):''}
- </section>`;
-}
-function writing(p,today){
- const existing=type=>p.reflections.entries.find(x=>x.type===type&&!x.archived&&periodStart(type,x.date)===periodStart(type,today));
- const daily=existing('daily'),weekly=existing('weekly');
- const sunday=weekDays(today)[6]===today;
- return `<section class="day-section writing">
- ${button(daily?'reflect-open-'+daily.id:'quick-reflection',daily?'Dagreflectie bekijken':'Dagreflectie schrijven')}
- ${button('quick-journal','Dagboeknotitie')}
- ${sunday?button(weekly?'reflect-open-'+weekly.id:'reflect-new-weekly',weekly?'Weekreflectie bekijken':'Weekreflectie schrijven'):''}
- </section>`;
-}
 export function renderPlanner(p,ui={},draft='',today=localDate(),icon=()=> ''){
  const day=ui.plannerDay||today;
  const current=day===today,light=current&&ui.light;
  const plan=agenda(p,day,today,light);
- const links=goalSteps(p,today),goals=new Map(links.map(({g})=>[g.id,g.title]));
+ const goals=new Map(allGoals(p).filter(g=>g.title).map(g=>[g.id,g.title]));
  const title=current?'Dagplanning':day===addDays(today,-1)?'Gisteren':day===addDays(today,1)?'Morgen':dateBE(day);
  const hasSteps=plan.tasks.length||plan.fixed.length||plan.periods.some(x=>x.available&&x.pr.status!=='done'&&['quota','partial'].includes(x.r.status));
  const habits=habitList(p,plan,ui,day,today,goals);
  const periods=targets(plan,day,today,ui);
- const first=current&&!p.execution.actions.length&&!p.execution.habits.length&&!links.length&&!p.cycles.items.length;
+ const first=current&&!p.execution.actions.length&&!p.execution.habits.length&&!goals.size&&!p.cycles.items.length;
  const priority=plan.tasks.find(a=>a.plannedDate===day&&a.slot?.star);
  const withoutTime=a=>a.slot?.start==null||a.plannedDate!==day;
  const tasks=taskList(p,{...plan,tasks:plan.tasks.filter(withoutTime),completed:plan.completed.filter(withoutTime)},day,today,draft,goals);
 
  return `<div class="planner">
- ${button('nav-home','← Vandaag','text-link day-back')}
  <div class="day-heading"><div><h1>${title}</h1><p>${fullDate(day)}${title===dateBE(day)?'':' '+day.slice(0,4)}</p></div>
  <div class="day-buttons">${button('cal-week-'+day,'Week','secondary')}${!current?button('plan-day-'+today,'Naar vandaag','secondary'):hasSteps?`<button type="button" class="${priority?'secondary':'primary'}" data-action="rt-focus">${icon('play')} ${priority?'Focuslijst':'Start focus'}</button>`:''}</div></div>
  ${strip(p,day,today,light)}
@@ -280,8 +251,8 @@ export function renderPlanner(p,ui={},draft='',today=localDate(),icon=()=> ''){
    ${button('cal-jump-time','Tijdlijn','cal-link')}${button('cal-jump-tasks','Acties','cal-link')}${button('cal-jump-habits','Gewoontes','cal-link')}
  </nav>`:''}
  <div class="day-layout ${day>today?'future-plan':''}">
-  <div class="day-main">${timeline(p,day,today,new Date(),first)}${tasks}${current?writing(p,today):''}</div>
-  <div class="day-side">${habits}${periods}${first?`<section class="day-section first-goal"><h2>Doelen</h2><p>Waar wil je naartoe werken?</p>${button('nav-goals','Naar doelen →')}</section>`:''}${current?direction(p,today,links):''}</div>
+  <div class="day-main">${timeline(p,day,today,new Date(),first)}${tasks}</div>
+  <div class="day-side">${habits}${periods}</div>
  </div></div>`;
 }
 
@@ -358,6 +329,25 @@ function spotlight(a,day,minute,icon){
  </div></div></section>`;
 }
 
+function dayOverview(p,plan,day,minute,icon){
+ const next=plan.tasks.filter(a=>scheduled(a,day)&&a.slot.start>minute)
+  .sort((a,b)=>a.slot.start-b.slot.start)[0];
+ const count=plan.tasks.length;
+ const fixed=h=>plannedAt(h,day);
+ const finished=plan.finished.filter(fixed).length;
+ const total=finished+plan.fixed.filter(fixed).length+plan.skipped.filter(fixed).length;
+ const daily=p.reflections.entries.find(x=>x.type==='daily'&&x.date===day);
+ const cycle=p.cycles.items.find(x=>x.status==='active'&&!x.archived&&x.start<=day);
+ const n=cycle?cycleDay(cycle,day):0;
+ const due=cycle&&(day>=cycleEnd(cycle.start)||n%7===0&&!cycle.reviews.some(r=>r.week===n/7));
+ const item=(action,glyph,label,detail)=>`<button type="button" data-action="${action}">${icon(glyph)}
+  <span><strong>${esc(label)}</strong><small>${esc(detail)}</small></span></button>`;
+ return `<nav class="day-overview" aria-label="Dagoverzicht">
+  ${item('plan-expand','calendar',count===1?'1 actie open':count+' acties open',next?clock(next.slot.start)+' · '+next.title:'Dagplanning')}
+  ${item('nav-habits','habits','Gewoontes',total?finished+' van '+total+' gedaan':'Naar gewoontes')}
+  ${item(daily&&(daily.archived||daily.status==='completed')?'reflect-open-'+daily.id:'quick-reflection','journal','Dagreflectie',daily?.archived?'Bekijk archief':daily?.status==='completed'?'Bekijken':daily?'Verder schrijven':'Schrijven')}
+ </nav>${due?button(day>=cycleEnd(cycle.start)?'cycle-finish-'+cycle.id:'cycle-week-'+n/7+'-'+cycle.id,day>=cycleEnd(cycle.start)?'Evalueer je 90 dagen →':'Evalueer week '+n/7+' →'):''}`;
+}
 export function renderToday(p,ui={},draft='',now=new Date(),icon=()=> ''){
  const day=localDate(now),minute=now.getHours()*60+now.getMinutes();
  const plan=agenda(p,day,day,ui.light);
@@ -375,12 +365,13 @@ export function renderToday(p,ui={},draft='',now=new Date(),icon=()=> ''){
  const copy=habitRows.length?'Tijd voor je gewoontes':done?'Je daglijst is af':'Wat wil je vandaag doen?';
  const intro=`<section class="spotlight empty-lead">${landscape()}<div class="lead-copy">
  <h2 id="lead-title">${copy}</h2>
- ${habitRows.length?button('rt-focus','Start focus','primary'):done?button('quick-reflection','Dagreflectie','primary'):captureForm(day,day,draft,first?'Je eerste actie':'Nieuwe actie')}
+ ${habitRows.length?button('rt-focus','Start focus','primary'):done?button('nav-journal','Naar dagboek','primary'):captureForm(day,day,draft,first?'Je eerste actie':'Nieuwe actie')}
  </div></section>`;
  return `<div class="today-page" data-today="${day}" data-next-change="${nextChange}">
  <div class="today-head"><div><h1>Vandaag</h1><p>${fullDate(day)}</p></div>
- <button type="button" data-action="plan-expand" class="open-plan">${icon('calendar')}Dagplanning</button></div>
+ <button type="button" data-action="quick-journal" class="open-plan">${icon('journal')}Notitie</button></div>
  ${lead?spotlight(lead,day,minute,icon):intro}
+ ${dayOverview(p,plan,day,minute,icon)}
  ${rest.length?`<section class="today-list"><h2>Verder vandaag ${counter(rest.length)}</h2>
  ${capped('tasks-'+day,rest,3,a=>todayTask(a,day))}</section>`:''}
  ${lead||habitRows.length||done?captureForm(day,day,draft):''}

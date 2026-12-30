@@ -90,7 +90,6 @@ function reduceButtons(main,view){
   const buttons=Array.from(tabs.children).filter(x=>x.tagName==='BUTTON'&&x.dataset.action);
   let keep;
   if(view==='reflections'&&buttons.some(b=>b.dataset.action.startsWith('reflect-new-')))keep=b=>['reflect-new-daily','reflect-new-weekly'].includes(b.dataset.action);
-  else if(view==='journal'&&buttons.some(b=>b.dataset.action.startsWith('reflect-new-')))keep=b=>b.dataset.action==='reflect-new-journal';
   else if(view==='journey'&&buttons.some(b=>b.dataset.action==='journey-event-new'))keep=b=>b.dataset.action==='journey-event-new';
 
   if(!keep)continue;
@@ -144,8 +143,6 @@ export function simplifyWorkspace(root,view,previous,domains=[]){
   const stats=main.querySelector('.mandala-summary');if(stats){const d=panel(doc,'Statistieken',view+'-stats');stats.before(d);d.append(stats);}
  }
  for(const [i,d] of Array.from(main.querySelectorAll('.compact-group')).entries())if(!d.dataset.uxKey&&!(view==='habits'&&d.hasAttribute('data-fold')))d.dataset.uxKey='list-group-'+(d.querySelector('summary')?.textContent.replace(/\\s*\\(\\d+\\)$/, '').replace(/\\s+\\d+$/, '')||i);
- const shortcuts=root.querySelector('.nav-short');
- if(shortcuts&&previous?.open?.['nav-short'])shortcuts.open=true;
  // Preserve disclosure state within the same screen, including after check-ins.
  if(previous?.view===view&&previous.screen===screen){
   for(const d of root.querySelectorAll('details[data-ux-key]'))if(Object.hasOwn(previous.open,d.dataset.uxKey)&&!d.querySelector('[aria-current="page"]'))d.open=previous.open[d.dataset.uxKey];

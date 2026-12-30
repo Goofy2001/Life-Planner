@@ -203,8 +203,8 @@ export function calendar(p,ui,today=localDate()){
  const mode=ui.span||'week',day=ui.anchor||today;
  const {start,end,label}=period(day,mode);
  const dates=events(p).filter(e=>e.date>=start&&e.date<=end);
- return `<div class="calendar"><div class="day-heading"><h1>Planning</h1>${plus(day<today?today:day,'+ Actie')}</div>
- <div class="cal-ranges">${btn('cal-day-'+day,'Dag','range-tab')}${Object.entries(ranges).map(([v,t])=>btn('cal-range-'+v,t,'range-tab','aria-pressed="'+(mode===v)+'"')).join('')}</div>
+ return `<div class="calendar"><div class="day-heading"><h1>Planner</h1>${plus(day<today?today:day,'+ Actie')}</div>
+ <div class="cal-ranges">${Object.entries(ranges).map(([v,t])=>btn('cal-range-'+v,t,'range-tab','aria-pressed="'+(mode===v)+'"')).join('')}</div>
  <div class="cal-toolbar">${btn('cal-prev','‹','secondary','aria-label="Vorige periode"')}<strong>${label}</strong>${btn('cal-next','›','secondary','aria-label="Volgende periode"')}${btn('cal-now','Vandaag')}</div>
  ${mode==='week'?week(p,start,today,dates):mode==='month'?month(p,start,end,today,dates):horizon(p,start,end,today,dates)}
  ${mode==='month'&&dates.length?`<h2>Streefdatums en deadlines</h2>${dates.map(x=>btn(x.action,dateBE(x.date)+' · '+x.title,'cal-event')).join('')}`:''}</div>`;

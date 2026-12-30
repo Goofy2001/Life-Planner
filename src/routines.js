@@ -166,7 +166,7 @@ export function focusView(p,f){
  <h1>${esc((h??a).title)}</h1>${(h??a).notes?`<p>${esc((h??a).notes)}</p>`:''}</div>
  ${h?`<small>${opt(h).minutes||'—'} min · ${esc(s?.unit)}</small>`:''}
  <div class="rt-line">${f.single?button('rt-exit','Terug naar Vandaag'):button('rt-next','Overslaan')}${button('rt-step',s?.quantitative||h?.logs[f.day]?'Registreren':'Gedaan','primary')}</div>
- ${f.group?button('rt-complete','Resterende eenvoudige stappen afvinken','quiet'):''}`:`<h2>${f.ids.length?'Einde van de lijst':'Geen open taken'}</h2>${button('rt-exit','Terug naar Vandaag','primary')}`}</article>`;
+ ${f.group?button('rt-complete','Resterende eenvoudige stappen afvinken','quiet'):''}`:`<h2>${f.ids.length?'Einde van de lijst':'Geen open taken'}</h2>${button('rt-exit',f.source==='habits'?'Terug naar Gewoontes':'Terug naar planning','primary')}`}</article>`;
 }
 export function routineLabel(h){
  const o=opt(h);

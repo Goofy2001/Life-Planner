@@ -27,7 +27,7 @@ function habitIndex(p){
 }
 function rowData(h,links){
  const names=links(h).flatMap(g=>[g.number,g.title,g.domainTitle]);
- return `${domainAccent(h.goalIds)} data-habit-row data-name="${esc([h.title,opt(h).routine,...names].join(' '))}"`;
+ return `${domainAccent(h.goalIds)} data-habit-row="${esc(h.id)}" data-name="${esc([h.title,opt(h).routine,...names].join(' '))}"`;
 }
 function pauseButton(h,today){
  const last=h.schedules.at(-1);
@@ -88,6 +88,7 @@ function habitSection(key,title,items,expanded,options){
 function dailyList(p,ui,day,today,links){
  const daily=p.execution.habits.filter(h=>habitModeFor(scheduleAt(h,day)?.frequency)==='day');
  const {open,optional,recorded,done}=habitBuckets(daily,day,today);
+ const routines=day===today?[...new Set(open.map(h=>opt(h).routine).filter(Boolean))]:[];
  const options={ui,day,today,links};
  const part=nowPart(),sorted=ordered(open);
  const grouped=sorted.some(h=>opt(h).part!=='free'||opt(h).favorite);
@@ -99,8 +100,11 @@ function dailyList(p,ui,day,today,links){
   +habitSection('optional','Vrijblijvend',optional,false,options)
   +habitSection('recorded','Overgeslagen of gemist',recorded,false,options)
   +(ui.hideDone?'':habitSection('done','Gedaan',done,false,options));
- return `<div class="compact-toolbar habit-stats"><strong>${open.length} open · ${done.length} gedaan</strong>
+ return `<div class="compact-toolbar habit-stats"><strong>${open.length} open · ${done.length} gedaan${open.some(h=>opt(h).minutes)?' · '+open.reduce((n,h)=>n+opt(h).minutes,0)+' min gepland':''}</strong>
   ${!simple&&sections?btn('exec-fold','Alles inklappen','quiet'):''}</div>
+  ${routines.length?`<div class="habit-options"><select id="start-routine" aria-label="Start dagroutine">
+    <option value="">Start dagroutine…</option>${routines.map(name=>`<option>${esc(name)}</option>`).join('')}
+  </select></div>`:''}
   <section class="compact-list">${sections||'<p class="compact-empty">Geen gewoontes in deze weergave.</p>'}</section>`;
 }
 function matrix(p,day,today,links,domain){const days=weekDays(day),items=p.execution.habits.filter(h=>days.some(d=>habitRelevant(h,d)));return `<div class="matrix-wrap"><table class="habit-matrix"><thead><tr><th>Gewoonte</th>${days.map((d,i)=>`<th class="${d===today?'matrix-today':''}">${['Ma','Di','Wo','Do','Vr','Za','Zo'][i]}<small>${d.slice(8)}</small></th>`).join('')}<th>Periode</th></tr></thead>${domainGroups(p,items,domain).map(g=>`<tbody><tr class="matrix-group" ${domainAccent([g.key])}><th colspan="9">${esc(g.name)}</th></tr>${g.items.map(h=>{const ref=days.filter(d=>d<=today&&habitRelevant(h,d)).at(-1)??days.find(d=>habitRelevant(h,d));const pr=ref&&periodProgress(h,ref,today);return `<tr ${rowData(h,links)}><th>${esc(h.title)}<small>${esc(scheduleText(scheduleAt(h,ref)))}</small></th>${days.map(d=>`<td>${habitControl(h,d,today,true)}</td>`).join('')}<td>${pr?`${pr.done}/${pr.target}`:'—'}</td></tr>`;}).join('')}</tbody>`).join('')}</table></div><small class="matrix-legend">✓ Gedaan · ○ Open · ½ Gedeeltelijk · – Gemist · ↷ Overgeslagen · · Niet gepland/toekomstig. Klik op een beschikbare dag om te registreren.</small>`;}
@@ -319,10 +323,13 @@ export function renderActions(p,ui,today=localDate()){
   const date=a=>[a.plannedDate,a.deadline].filter(Boolean).sort()[0];
   items.sort((a,b)=>date(a).localeCompare(date(b)));
  }
- const groups=Object.fromEntries(Object.entries(GROUPS).map(([v,t])=>[v,t+' ('+filterActions(p,{...f,group:v},today).length+')']));
- const primary=Object.keys(GROUPS).slice(0,3).includes(f.group);
- return base+`<div class="exec-tabs">${listTabs('exec-group-',groups,f.group,3)}</div>
- ${primary?'':`<h2 class="compact-heading">${esc(groups[f.group])}</h2>`}
+ const groups=Object.fromEntries(Object.entries(GROUPS).filter(([id])=>id!=='inbox').map(([v,t])=>[v,t+' ('+filterActions(p,{...f,group:v},today).length+')']));
+ const primary=Object.keys(groups).slice(0,3).includes(f.group);
+ const heading=f.group==='inbox'?header('Inbox',btn('exec-action-new','+ Actie','primary'))+
+  '<p class="muted">Acties zonder datum of deadline. Kies een dag zodra je ze wilt inplannen.</p>':
+  base+`<div class="exec-tabs">${listTabs('exec-group-',groups,f.group,3)}</div>
+  ${primary?'':`<h2 class="compact-heading">${esc(groups[f.group])}</h2>`}`;
+ return heading+`
  <form id="action-filter" class="panel"><div class="form-grid">${input('Zoeken','q',f.q??'','maxlength="120"')}${select('Prioriteit','priority',{'':'Alle',...PRIORITIES},f.priority??'')}${select('Doel','goalId',{'':'Alle',...Object.fromEntries(allGoals(p).filter(g=>g.title).map(g=>[g.id,g.number+' '+g.title]))},f.goalId??'')}</div><div class="actions"><button class="secondary">Filteren</button>${btn('exec-filter-reset','Reset')}</div></form><div class="compact-list">${items.map(a=>actionRow(p,a,today)).join('')||'<p class="compact-empty">Geen acties in deze weergave.</p>'}</div>`;
 }
 export function renderGoalExecution(p,id){

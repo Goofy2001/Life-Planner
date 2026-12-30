@@ -1,3 +1,11 @@
+# 3.0.0-beta.1 · 30-12-2026
+
+- Vandaag bundelt je dagprioriteit, eerstvolgende tijdblok, open acties, dagelijkse gewoontes en toegang tot je dagboek.
+- Planner heeft een eigen dagplanning en inbox. Vanuit Gewoontes kun je rechtstreeks een dagroutine starten.
+- Doelen toont je actieve 90-dagencyclus. Dagboek biedt directe toegang tot dankbaarheid, dagreflectie en jaaroverzicht.
+- Open een module via een bladwijzer of het snelmenu van de PWA waar beschikbaar. De snelkoppelingen werken ook offline na de eerste volledige laadbeurt.
+- De gedeelde kluis blijft op schema 10. De update vereist geen nieuwe afhankelijkheden of databasewijzigingen.
+
 # 2.0.0-beta.1 · 20-12-2026
 
 - De dagplanning toont tijdsblokken, vrije momenten, een dagprioriteit en het totale tijdsbudget. De duur na afronden kan je corrigeren.

@@ -47,11 +47,7 @@
 .today-done{margin-top:20px}
 .today-page .day-fold summary::marker{color:#766c91}
 .today-page .day-fold[open] summary{color:var(--purple)}
-.planner .day-back{margin-bottom:10px}
 .planner .day-jumps{display:none}
-.nav-short{background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 0}
-.nav-short summary{cursor:pointer;font-size:.88rem;font-weight:530;min-height:44px;padding:12px;color:#625b75}
-.nav-short summary::marker{font-size:.7rem}
 .section-nav .section-more{margin:0;position:relative}
 .section-more>summary{display:flex;align-items:center;width:auto;font-size:.86rem;min-height:40px;padding:7px 12px;color:#5f586e;font-weight:580;cursor:pointer}
 .section-more .row-menu-items{right:0;min-width:155px;width:190px}
@@ -110,4 +106,33 @@
  .spotlight{padding:18px 14px;min-height:210px}
  .lead-buttons .primary,.lead-buttons .quiet{padding-inline:9px}
  .cal-ranges button{font-size:.74rem;padding-inline:4px}
+}
+
+/* The daily overview links to workspaces without repeating their lists. */
+a.nav{border-radius:10px;text-decoration:none}
+a.nav:focus-visible{outline:2px solid var(--purple);outline-offset:-2px}
+.day-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:18px 0 6px;padding:8px 0;border-block:1px solid var(--line)}
+.day-overview button{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding:12px 14px;text-align:left;background:none;min-width:0}
+.day-overview button:hover,.cycle-summary button:hover{background:var(--tint)}
+.day-overview span{min-width:0}
+.day-overview svg{width:20px;height:20px;color:var(--purple);flex:none}
+.day-overview strong,.day-overview small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day-overview strong{font-size:.92rem;color:#332c46;font-weight:630}
+.day-overview small,.cycle-summary small{color:var(--muted);font-size:.83rem;margin-top:3px;font-weight:450}
+.journal-today{display:flex;align-items:center;flex-wrap:wrap;column-gap:8px;margin-top:12px;border-top:1px solid var(--line);padding-top:8px}
+.journal-today button{font-size:.88rem;min-height:44px}
+.cycle-summary{background:#f5f2fd;border-radius:12px;margin:0 0 20px}
+.cycle-summary button:first-child{width:100%;display:block;background:none;padding:14px 18px;text-align:left}
+.cycle-summary span{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.cycle-summary strong{font-size:1rem;color:#392762;overflow-wrap:anywhere}
+.cycle-summary progress{display:block;width:100%;margin-top:10px;height:6px;accent-color:var(--purple)}
+@media(max-width:600px){
+ .day-overview{margin-top:12px}
+ .day-overview button{flex-direction:column;align-items:flex-start;gap:6px;padding:8px 4px}
+ .day-overview span{max-width:100%}
+ .day-overview strong{font-size:.8rem}
+ .day-overview small{font-size:.75rem}
+ .day-overview svg{width:18px;height:18px}
+ .journal-today{column-gap:2px}
+ .section-nav button{min-height:44px}
 }

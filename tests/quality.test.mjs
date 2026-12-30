@@ -1,7 +1,7 @@
 import {renderPlanner,agenda} from '../src/planner.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {desktopNav,mobileNav,mobileTabs,activeTab,groups,pages,renderMore} from '../src/navigation.js';
+import {sectionNav,routeFor,routeState,currentRoute,pathFor,appPaths,desktopNav,mobileNav,mobileTabs,activeTab,groups,pages,renderMore} from '../src/navigation.js';
 import {searchIndex,searchAll,renderSearch,renderSearchResults} from '../src/search.js';
 import {sampleProfile} from '../src/sample.js';
 import {defaultProfile,validateProfile,backupFile,parseBackup,syncDecision,VERSION} from '../src/model.js';
@@ -11,7 +11,63 @@ import {readFileSync} from 'node:fs';
 const icon=id=>`<svg data-icon="${id}"></svg>`;
 const today='2026-12-10';
 const actions=s=>[...s.matchAll(/data-action="nav-([a-z]+)"/g)].map(x=>x[1]);
-test('five main tabs, sections and the profile directory cover all modules',()=>{assert.deepEqual(mobileTabs,['home','calendar','goals','habits','journal']);const ids=pages.map(x=>x[0]);assert.equal(ids.length,15);assert.equal(new Set(ids).size,15);assert.deepEqual(actions(mobileNav('home',icon)),mobileTabs);assert.deepEqual(actions(desktopNav('home',icon)),[...mobileTabs,'actions','mandala','cycles','reflections']);assert.deepEqual(actions(renderMore(icon)),['search',...ids]);for(const id of [...ids,'more','search']){const nav=mobileNav(id,icon);assert.equal((nav.match(/aria-current="page"/g)||[]).length,activeTab(id)==='more'?0:1);assert.ok(mobileTabs.includes(activeTab(id))||['user','settings','more','search'].includes(id));}assert.equal(groups.length,5);});
+test('one daily overview and four workspaces share a consistent directory and active tab',()=>{
+ assert.deepEqual(mobileTabs,['home','calendar','habits','goals','journal']);
+ const ids=pages.map(x=>x[0]);
+ assert.equal(new Set(ids).size,ids.length);
+ assert.deepEqual(groups.map(g=>g.id),[...mobileTabs,'more']);
+ assert.deepEqual(actions(renderMore(icon)),['search',...ids]);
+ for(const group of groups){
+  for(const [id] of group.items){
+   assert.equal(activeTab(id),group.id);
+   for(const render of [mobileNav,desktopNav]){
+    const html=render(id,icon);
+    assert.deepEqual(actions(html),mobileTabs);
+    assert.equal((html.match(/aria-current="page"/g)||[]).length,group.id==='more'?0:1);
+   }
+   if(!['home','habits'].includes(group.id)){
+    const html=sectionNav(id);
+    assert.deepEqual(actions(html),group.items.map(([key])=>key));
+    assert.equal((html.match(/aria-pressed="true"/g)||[]).length,1);
+   }
+  }
+ }
+ assert.match(sectionNav('inbox',2),/Inbox \(2\)/);
+});
+test('all deep links round trip with no personal data in their paths',()=>{
+ assert.deepEqual(mobileTabs.map(pathFor),['/today','/planner','/habits','/goals','/journal']);
+ assert.equal(new Set(appPaths).size,appPaths.length);
+ for(const path of appPaths.slice(2)){
+  const id=routeFor(path);
+  const {view,...ui}=routeState(id);
+  assert.equal(routeFor(path+'/'),id);
+  assert.equal(currentRoute(view,{...ui,id:'private',habitQuery:'sensitive'}),id);
+  assert.equal(pathFor(id),path);
+ }
+ for(const path of ['/','/index.html','/habits/private','/unknown','/planner/../','/__proto__'])
+  assert.equal(routeFor(path),'home');
+ assert.equal(currentRoute('actions',{screen:'edit',fromPlan:true,fullDay:true}),'day');
+ assert.equal(currentRoute('habits',{screen:'edit',fromGoal:true}),'goals');
+ assert.equal(currentRoute('home',{focus:{source:'habits'}}),'habits');
+ assert.equal(currentRoute('habits',{screen:'check',focus:{source:'habits'}}),'habits');
+});
+test('module dashboards share existing data without duplicating daily planning or exposing journal content',async()=>{
+ const {renderToday}=await import('../src/planner.js');
+ const {renderReflections}=await import('../src/reflections-view.js');
+ const {renderGoals}=await import('../src/goals-view.js');
+ const {renderActions}=await import('../src/execution-view.js');
+ const p=sampleProfile(today),before=structuredClone(p);
+ const home=renderToday(p,{},'',new Date(today+'T12:00:00'));
+ assert.match(home,/Dagoverzicht/);
+ assert.match(home,/2 van 2 gedaan/);
+ assert.match(home,/quick-journal/);
+ assert.doesNotMatch(home,/Fictief dagboekfragment/);
+ assert.doesNotMatch(renderPlanner(p,{},'',today),/quick-journal|cycle-open-/);
+ assert.match(renderGoals(p,null,{},today),/Dag 21 van 90/);
+ assert.match(renderActions(p,routeState('inbox'),today),/<h1>Inbox<\/h1>/);
+ assert.match(renderReflections(p,'journal',{}),/journey-year/);
+ assert.deepEqual(p,before);
+});
 test('navigation labels, search results and module routes preserve existing handlers',()=>{const p=sampleProfile(today);const ix=searchIndex(p,{includePrivate:true});const source=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');for(const r of ix){const prefix=r.action.split('-').slice(0,2).join('-');if(prefix==='nav-home'||r.action.startsWith('nav-'))continue;const handler=r.action.startsWith('journey-')?'journey-':r.action.startsWith('cycle-')?'cycle-':r.action.startsWith('ach-')?'ach-':r.action.startsWith('reflect-')?'reflect-':r.action.startsWith('exec-')?'exec-':r.action.startsWith('mandala-')?'mandala-':prefix;assert.ok(source.includes(handler),r.action);}assert.ok(ix.some(x=>x.action.startsWith('exec-goto-habit-')));assert.ok(ix.some(x=>x.action.startsWith('journey-event-')));assert.ok(ix.some(x=>x.action.startsWith('cycle-open-')));});
 test('search is accent insensitive, token based, title ranked and capped',()=>{const p=sampleProfile(today),ix=searchIndex(p);assert.ok(searchAll(ix,'financien').results.some(x=>x.type==='Levensdomein'));assert.ok(searchAll(ix,'week planning').results.some(x=>x.title==='Weekplanning maken'));assert.equal(searchAll(ix,'   ').total,0);assert.equal(searchAll(ix,'abcdef987').total,0);const r=searchAll(ix,'voorbeeld',2);assert.ok(r.total>2);assert.equal(r.results.length,2);assert.ok(searchAll(ix,'wandelen').results.some(x=>x.type==='Mijlpaal'));});
 test('private writing is opt-in and archived items excluded by default',()=>{let p=sampleProfile(today);assert.equal(searchAll(searchIndex(p),'fictief dagboekfragment').total,0);assert.equal(searchAll(searchIndex(p,{includePrivate:true}),'fictief dagboekfragment').total,1);p=setGoalStatus(p,'d1g1','archived');assert.equal(searchIndex(p).some(x=>x.action==='goal-open-d1g1'),false);assert.equal(searchIndex(p,{includeArchived:true}).find(x=>x.action==='goal-open-d1g1').archived,true);});
@@ -89,4 +145,18 @@ test('short editors keep defaults and optional fields available for later edits'
  assert.match(habit,/value="daily" selected/);
  assert.match(action,/name="when" value="2026-12-10" checked/);
  assert.match(renderActions(p,{...ui,filter:{group:'inbox'}},today),/name="when" value="" checked/);
+});
+
+test('all workspace entry points render with an empty and a populated vault',async()=>{
+ const {renderWorkspace}=await import('../src/workspaces.js');
+ for(const p of [defaultProfile(),sampleProfile(today)]){
+  for(const [id] of pages){
+   if(activeTab(id)==='more')continue;
+   const {view,...execution}=routeState(id);
+   const html=renderWorkspace(view,p,{execution,icon,draft:'',mandalaLayout:'domains',
+    cycle:{},journey:{},reflection:{},achievement:{},goalFilter:{},principleFilter:{}});
+   assert.match(html,/<h1[ >]/,id);
+   assert.doesNotMatch(html,/undefined|NaN/,id);
+  }
+ }
 });

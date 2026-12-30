@@ -1,3 +1,4 @@
+import {cycleDay,cycleEnd} from './cycles.js';
 import {goalSteps,taskDate} from './planner.js';
 import {localDate} from './execution.js';
 import {renderGoalExecution} from './execution-view.js';
@@ -20,6 +21,22 @@ const goalHistory=x=>`<dl><dt>Titel</dt><dd>${esc(x.title)}</dd><dt>Beschrijving
 const principleHistory=(p,x)=>`<p>${esc(x.statement)}</p><dl><dt>Gekoppeld doel</dt><dd>${esc(findGoal(p.mandala,x.goalId).goal.title||x.goalId)}</dd><dt>Favoriet</dt><dd>${x.favorite?'Ja':'Nee'}</dd><dt>Archief</dt><dd>${x.archived?'Ja':'Nee'}</dd></dl>`;
 function principleCard(p,x){const {goal}=findGoal(p.mandala,x.goalId);return `<article class="compact-row principle-row" ${domainAccent([x.goalId])}><div class="row-text"><strong>“${esc(x.statement)}”</strong><small>${esc(goal.title)}${x.archived?' · Archief':''}</small></div><details class="row-menu"><summary aria-label="Meer opties">⋯</summary><div class="row-menu-items">${btn('principle-open-'+x.id,'Bekijken / bewerken','quiet')}${btn('principle-favorite-'+x.id,x.favorite?'Favoriet verwijderen':'Favoriet maken','quiet')}${btn('principle-archive-'+x.id,x.archived?'Heropenen':'Archiveren','quiet')}</div></details></article>`;}
 export function renderDaily(p){const x=dailyPrinciple(p);return `<article class="panel daily-principle" ${domainAccent(x?[x.goalId]:[])}><span class="eyebrow">PRINCIPE VAN DE DAG</span>${x?`<p>${esc(x.statement)}</p><small>${esc(findGoal(p.mandala,x.goalId).goal.title)}</small>`:'<p>Voeg persoonlijke principes toe om dagelijks een herinnering aan je waarden te zien.</p>'}<div class="actions">${btn('nav-principles','Mijn principes')}</div></article>`;}
+function cycleSummary(p,today){
+ const cycle=p.cycles.items.find(c=>c.status==='active'&&!c.archived);
+ if(!cycle)return '';
+ const day=cycleDay(cycle,today),week=Math.ceil(day/7);
+ const due=day>0&&day%7===0&&!cycle.reviews.some(r=>r.week===week);
+ const end=cycleEnd(cycle.start);
+ const label=today<cycle.start?'Start op '+dateBE(cycle.start):today>end?'Afgelopen op '+dateBE(end):'Dag '+day+' van 90';
+ return `<section class="cycle-summary">
+  <button type="button" data-action="cycle-open-${cycle.id}">
+   <span><strong>${esc(cycle.title)}</strong><small>${label} ›</small></span>
+   <progress max="90" value="${day}" aria-label="Cyclusdagen"></progress>
+  </button>
+  ${today>=end?btn('cycle-finish-'+cycle.id,'Eindevaluatie invullen','quiet'):
+   due?btn('cycle-week-'+week+'-'+cycle.id,'Week '+week+' evalueren','quiet'):''}
+ </section>`;
+}
 export function renderGoals(p,id,f={},today=localDate()){
  if(!id)return goalList(p,f,today);
  const {domain,goal}=findGoal(p.mandala,id);
@@ -74,6 +91,7 @@ function goalList(p,f,today){
   </div>`;
  };
  return `<div class="page-title title-line"><h1>Doelen</h1>${btn('goals-empty','+ Doel','primary')}</div>
+  ${cycleSummary(p,today)}
   <div class="switch-range goal-tabs">
    ${tab('reset','Overzicht',null,!f.status&&!f.gap)}
    ${tab('active','Actief',active.length,f.status==='active'&&!f.gap)}

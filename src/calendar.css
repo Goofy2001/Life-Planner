@@ -8,8 +8,6 @@ body,.workspace,.workspace>header{background:#fff;color:var(--ink)}
 .nav-group .nav{margin:3px 0;min-height:44px;font-weight:560}
 .nav-group .nav.active,.nav-group .nav.active:hover{background:var(--tint);color:var(--purple-dark)}
 .nav-group .nav:hover{background:#f2eefe}
-.nav-short{border-top:1px solid #e1daf3;padding-top:22px}
-.nav-short .nav{font-size:.84rem;min-height:35px;color:#50486b}
 .user-circle{background:var(--tint);border-radius:50%;width:35px;height:35px;min-height:35px;flex:none;color:var(--purple-dark);padding:0;overflow:hidden;font-weight:680}
 .user-circle img{width:100%;height:100%;object-fit:cover}
 .content{padding-top:27px}
